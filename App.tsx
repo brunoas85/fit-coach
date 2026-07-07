@@ -9,7 +9,7 @@ export default function App() {
   return (
     <NavigationContainer>
       <RootTabNavigator />
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
     </NavigationContainer>
   );
 }
