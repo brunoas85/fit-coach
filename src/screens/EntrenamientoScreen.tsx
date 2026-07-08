@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import PrimaryButton from '../components/PrimaryButton';
@@ -8,13 +8,9 @@ import SetRow from '../components/SetRow';
 import type { GoalType } from '../lib/database.types';
 import { GOAL_PROFILES, clampRestSecondsToGoal } from '../lib/goals/goalProfiles';
 import { useGoal } from '../lib/goals/GoalContext';
+import type { ExerciseRef } from '../lib/training/exerciseRotation';
 import { getIsoWeekNumber, pickExerciseForSession } from '../lib/training/exerciseRotation';
-import {
-  EXERCISE_SLOTS_BY_SLUG,
-  EXERCISE_SLUGS,
-  LAST_SESSION_HISTORY_BY_SLUG,
-  type ExerciseSlug,
-} from '../lib/training/mockTrainingData';
+import { GOAL_EXERCISE_PLANS } from '../lib/training/mockTrainingData';
 import { suggestNextLoad } from '../lib/training/progressiveOverload';
 
 type SetData = {
@@ -34,28 +30,13 @@ type ExerciseSession = {
   muscleGroup: string;
   /** Duración de descanso sugerida para este ejercicio (seg), clampeada al rango del objetivo activo. */
   restSeconds: number;
-  /** true si el motor de rotación reemplazó el ejercicio primario por un equivalente esta semana. */
-  rotated: boolean;
   /** Explicación corta de la sobrecarga progresiva aplicada al peso sugerido de hoy. */
   rationale: string;
+  /** Variantes disponibles para este slot (incluye el primario), para el selector manual. */
+  options: ExerciseRef[];
+  /** id del ejercicio primario del slot, para saber si la selección actual es una alternancia. */
+  primaryId: string;
   sets: SetData[];
-};
-
-const MUSCLE_GROUP_BY_SLUG: Record<ExerciseSlug, string> = {
-  'bench-press': 'Pecho / Tríceps',
-  'barbell-row': 'Espalda',
-  squat: 'Cuádriceps / Glúteos',
-  'shoulder-press': 'Hombros',
-  'bicep-curl': 'Brazos',
-};
-
-/** Misma cantidad y objetivo de reps por serie que tenía la sesión hardcodeada original. */
-const TARGET_REPS_PER_SET_BY_SLUG: Record<ExerciseSlug, number[]> = {
-  'bench-press': [8, 8, 10, 10],
-  'barbell-row': [10, 10, 12],
-  squat: [6, 6, 8, 8],
-  'shoulder-press': [10, 10, 12],
-  'bicep-curl': [12, 12, 15],
 };
 
 function buildSet(id: string, previousWeightKg: number, targetReps: number, suggestedWeightKg: number): SetData {
@@ -74,22 +55,21 @@ function buildTodaySession(goal: GoalType): ExerciseSession[] {
   const weekKey = getIsoWeekNumber(new Date());
   const goalProfile = GOAL_PROFILES[goal];
 
-  return EXERCISE_SLUGS.map((slug) => {
-    const slot = EXERCISE_SLOTS_BY_SLUG[slug];
-    const { exercise, rotated } = pickExerciseForSession(slot, weekKey);
-    const history = LAST_SESSION_HISTORY_BY_SLUG[slug];
-    const suggestion = suggestNextLoad(history.sets, history.targetReps);
-    const previousWeightKg = history.sets[history.sets.length - 1].weightKg;
+  return GOAL_EXERCISE_PLANS[goal].map((config) => {
+    const { exercise } = pickExerciseForSession(config.slot, weekKey);
+    const suggestion = suggestNextLoad(config.history.sets, config.history.targetReps);
+    const previousWeightKg = config.history.sets[config.history.sets.length - 1].weightKg;
 
     return {
       id: exercise.id,
       name: exercise.name,
-      muscleGroup: MUSCLE_GROUP_BY_SLUG[slug],
-      restSeconds: clampRestSecondsToGoal(history.restSeconds, goalProfile),
-      rotated,
+      muscleGroup: config.muscleGroup,
+      restSeconds: clampRestSecondsToGoal(config.history.restSeconds, goalProfile),
       rationale: suggestion.rationale,
-      sets: TARGET_REPS_PER_SET_BY_SLUG[slug].map((targetReps, index) =>
-        buildSet(`${slug}-${index + 1}`, previousWeightKg, targetReps, suggestion.weightKg),
+      options: [config.slot.primary, ...config.slot.equivalents],
+      primaryId: config.slot.primary.id,
+      sets: config.targetRepsPerSet.map((targetReps, index) =>
+        buildSet(`${config.slug}-${index + 1}`, previousWeightKg, targetReps, suggestion.weightKg),
       ),
     };
   });
@@ -104,6 +84,7 @@ export default function EntrenamientoScreen() {
   const [exercises, setExercises] = useState<ExerciseSession[]>(() => buildTodaySession(goal));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [restTriggerKey, setRestTriggerKey] = useState(0);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   const isFirstGoalRender = useRef(true);
   useEffect(() => {
@@ -114,11 +95,21 @@ export default function EntrenamientoScreen() {
     setExercises(buildTodaySession(goal));
     setCurrentIndex(0);
     setRestTriggerKey(0);
+    setIsPickerOpen(false);
   }, [goal]);
+
+  useEffect(() => {
+    setIsPickerOpen(false);
+  }, [currentIndex]);
 
   const currentExercise = exercises[currentIndex];
   const totalExercises = exercises.length;
   const isLastExercise = currentIndex === totalExercises - 1;
+
+  // El ejercicio "activo" puede ser el primario o una alternancia elegida manualmente
+  // (o por rotación automática), así que se recalcula contra el primario del slot en vez
+  // de depender de un flag fijo calculado una sola vez.
+  const isRotated = currentExercise.id !== currentExercise.primaryId;
 
   const activeSetIndex = useMemo(
     () => currentExercise.sets.findIndex((set) => !set.completed),
@@ -129,8 +120,8 @@ export default function EntrenamientoScreen() {
 
   const updateSet = (setId: string, changes: Partial<SetData>) => {
     setExercises((prev) =>
-      prev.map((exercise) =>
-        exercise.id !== currentExercise.id
+      prev.map((exercise, index) =>
+        index !== currentIndex
           ? exercise
           : {
               ...exercise,
@@ -138,6 +129,15 @@ export default function EntrenamientoScreen() {
             },
       ),
     );
+  };
+
+  const handleSelectExercise = (option: ExerciseRef) => {
+    setExercises((prev) =>
+      prev.map((exercise, index) =>
+        index !== currentIndex ? exercise : { ...exercise, id: option.id, name: option.name },
+      ),
+    );
+    setIsPickerOpen(false);
   };
 
   const handleCompleteActiveSet = () => {
@@ -171,10 +171,22 @@ export default function EntrenamientoScreen() {
           <Text className="text-xs font-bold uppercase tracking-widest text-primary">
             Ejercicio {currentIndex + 1} de {totalExercises}
           </Text>
-          <Text className="mt-1 text-3xl font-black text-text-primary">{currentExercise.name}</Text>
+
+          <View className="mt-1 flex-row items-start justify-between">
+            <Text className="flex-1 text-3xl font-black text-text-primary">{currentExercise.name}</Text>
+            <Pressable
+              onPress={() => setIsPickerOpen((prev) => !prev)}
+              className="ml-2 mt-1 rounded-full border border-border bg-surface-alt px-3 py-1.5 active:opacity-70"
+            >
+              <Text className="text-[11px] font-bold uppercase tracking-wide text-text-secondary">
+                Cambiar ejercicio
+              </Text>
+            </Pressable>
+          </View>
+
           <View className="mt-1 flex-row items-center gap-2">
             <Text className="text-sm font-medium text-text-secondary">{currentExercise.muscleGroup}</Text>
-            {currentExercise.rotated && (
+            {isRotated && (
               <View className="rounded-full bg-surface-alt px-2 py-0.5">
                 <Text className="text-[10px] font-bold uppercase tracking-wide text-secondary">
                   Alternado esta semana
@@ -183,6 +195,32 @@ export default function EntrenamientoScreen() {
             )}
           </View>
           <Text className="mt-1 text-xs text-text-muted">{currentExercise.rationale}</Text>
+
+          {isPickerOpen && (
+            <View className="mt-3 rounded-2xl border border-border bg-surface p-2">
+              {currentExercise.options.map((option) => {
+                const isSelected = option.id === currentExercise.id;
+
+                return (
+                  <Pressable
+                    key={option.id}
+                    onPress={() => handleSelectExercise(option)}
+                    className={`mb-1 rounded-xl border px-3 py-2.5 active:opacity-80 ${
+                      isSelected ? 'border-primary bg-surface-alt' : 'border-border bg-surface'
+                    }`}
+                  >
+                    <Text
+                      className={`text-sm font-semibold ${
+                        isSelected ? 'text-primary' : 'text-text-primary'
+                      }`}
+                    >
+                      {option.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
 
           <View className="mt-4 h-1.5 flex-row gap-1 overflow-hidden rounded-full">
             {exercises.map((exercise, index) => (
