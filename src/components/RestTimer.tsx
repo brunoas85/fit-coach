@@ -1,5 +1,8 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, Vibration, View } from 'react-native';
+
+const REST_TIMER_KEEP_AWAKE_TAG = 'rest-timer';
 
 type RestTimerProps = {
   /** Duración del descanso en segundos (rango típico hipertrofia: 90-180s). */
@@ -22,9 +25,8 @@ function formatTime(totalSeconds: number) {
 /**
  * Cronómetro de descanso. Se activa automáticamente cuando `triggerKey`
  * cambia (ej. al completar una serie) y cuenta regresivo desde
- * `durationSeconds`. Al llegar a 0 cambia de color/mensaje para avisar que
- * terminó el descanso. Pensado para reusarse en cualquier pantalla de
- * entrenamiento, sin lógica de sonido/vibración todavía.
+ * `durationSeconds`. Al llegar a 0 cambia de color/mensaje, vibra y libera el
+ * keep-awake. Pensado para reusarse en cualquier pantalla de entrenamiento.
  */
 export default function RestTimer({ durationSeconds, triggerKey, onComplete }: RestTimerProps) {
   const hasStarted = triggerKey > 0;
@@ -50,6 +52,7 @@ export default function RestTimer({ durationSeconds, triggerKey, onComplete }: R
     if (remaining <= 0) {
       setRunning(false);
       setFinished(true);
+      Vibration.vibrate([0, 300, 150, 300]);
       onComplete?.();
       return;
     }
@@ -57,6 +60,19 @@ export default function RestTimer({ durationSeconds, triggerKey, onComplete }: R
     const id = setTimeout(() => setRemaining((prev) => prev - 1), 1000);
     return () => clearTimeout(id);
   }, [running, remaining, onComplete]);
+
+  // useKeepAwake() se activa/desactiva solo al montar/desmontar el componente
+  // que lo invoca, no en base a una condición; por eso usamos la API
+  // imperativa para mantener la pantalla activa únicamente mientras el
+  // descanso está corriendo.
+  useEffect(() => {
+    if (!running) return;
+
+    activateKeepAwakeAsync(REST_TIMER_KEEP_AWAKE_TAG);
+    return () => {
+      deactivateKeepAwake(REST_TIMER_KEEP_AWAKE_TAG);
+    };
+  }, [running]);
 
   const progress = hasStarted && durationSeconds > 0 ? remaining / durationSeconds : 1;
 
