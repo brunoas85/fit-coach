@@ -5,6 +5,7 @@ web-build/
 *.log
 .env
 .env.local
+.claude/skills/run-fit-coach/screenshots/
 
 # macOS
 .DS_Store
