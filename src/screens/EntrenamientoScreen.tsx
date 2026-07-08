@@ -1,14 +1,27 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import PrimaryButton from '../components/PrimaryButton';
 import RestTimer from '../components/RestTimer';
 import SetRow from '../components/SetRow';
+import type { GoalType } from '../lib/database.types';
+import { GOAL_PROFILES, clampRestSecondsToGoal } from '../lib/goals/goalProfiles';
+import { useGoal } from '../lib/goals/GoalContext';
+import { getIsoWeekNumber, pickExerciseForSession } from '../lib/training/exerciseRotation';
+import {
+  EXERCISE_SLOTS_BY_SLUG,
+  EXERCISE_SLUGS,
+  LAST_SESSION_HISTORY_BY_SLUG,
+  type ExerciseSlug,
+} from '../lib/training/mockTrainingData';
+import { suggestNextLoad } from '../lib/training/progressiveOverload';
 
 type SetData = {
   id: string;
   previousWeightKg: number;
+  /** Peso sugerido por sobrecarga progresiva al armar la sesión de hoy (no cambia si se edita weightKg). */
+  suggestedWeightKg: number;
   targetReps: number;
   weightKg: number;
   reps: number;
@@ -19,80 +32,89 @@ type ExerciseSession = {
   id: string;
   name: string;
   muscleGroup: string;
-  /** Duración de descanso sugerida para este ejercicio (seg). Rango hipertrofia: 90-180s. */
+  /** Duración de descanso sugerida para este ejercicio (seg), clampeada al rango del objetivo activo. */
   restSeconds: number;
+  /** true si el motor de rotación reemplazó el ejercicio primario por un equivalente esta semana. */
+  rotated: boolean;
+  /** Explicación corta de la sobrecarga progresiva aplicada al peso sugerido de hoy. */
+  rationale: string;
   sets: SetData[];
 };
 
-/** Sobrecarga progresiva simple: +2.5kg sobre el último peso registrado. */
-function suggestNextWeight(previousWeightKg: number) {
-  return Math.round((previousWeightKg + 2.5) * 2) / 2;
-}
+const MUSCLE_GROUP_BY_SLUG: Record<ExerciseSlug, string> = {
+  'bench-press': 'Pecho / Tríceps',
+  'barbell-row': 'Espalda',
+  squat: 'Cuádriceps / Glúteos',
+  'shoulder-press': 'Hombros',
+  'bicep-curl': 'Brazos',
+};
 
-function buildSet(id: string, previousWeightKg: number, targetReps: number): SetData {
+/** Misma cantidad y objetivo de reps por serie que tenía la sesión hardcodeada original. */
+const TARGET_REPS_PER_SET_BY_SLUG: Record<ExerciseSlug, number[]> = {
+  'bench-press': [8, 8, 10, 10],
+  'barbell-row': [10, 10, 12],
+  squat: [6, 6, 8, 8],
+  'shoulder-press': [10, 10, 12],
+  'bicep-curl': [12, 12, 15],
+};
+
+function buildSet(id: string, previousWeightKg: number, targetReps: number, suggestedWeightKg: number): SetData {
   return {
     id,
     previousWeightKg,
+    suggestedWeightKg,
     targetReps,
-    weightKg: suggestNextWeight(previousWeightKg),
+    weightKg: suggestedWeightKg,
     reps: targetReps,
     completed: false,
   };
 }
 
-const INITIAL_SESSION: ExerciseSession[] = [
-  {
-    id: 'bench-press',
-    name: 'Press de banca',
-    muscleGroup: 'Pecho / Tríceps',
-    restSeconds: 120,
-    sets: [
-      buildSet('bench-1', 60, 8),
-      buildSet('bench-2', 60, 8),
-      buildSet('bench-3', 57.5, 10),
-      buildSet('bench-4', 57.5, 10),
-    ],
-  },
-  {
-    id: 'barbell-row',
-    name: 'Remo con barra',
-    muscleGroup: 'Espalda',
-    restSeconds: 120,
-    sets: [buildSet('row-1', 50, 10), buildSet('row-2', 50, 10), buildSet('row-3', 47.5, 12)],
-  },
-  {
-    id: 'squat',
-    name: 'Sentadilla',
-    muscleGroup: 'Cuádriceps / Glúteos',
-    restSeconds: 150,
-    sets: [
-      buildSet('squat-1', 80, 6),
-      buildSet('squat-2', 80, 6),
-      buildSet('squat-3', 75, 8),
-      buildSet('squat-4', 75, 8),
-    ],
-  },
-  {
-    id: 'shoulder-press',
-    name: 'Press militar',
-    muscleGroup: 'Hombros',
-    restSeconds: 90,
-    sets: [buildSet('shoulder-1', 30, 10), buildSet('shoulder-2', 30, 10), buildSet('shoulder-3', 27.5, 12)],
-  },
-  {
-    id: 'bicep-curl',
-    name: 'Curl de bíceps',
-    muscleGroup: 'Brazos',
-    restSeconds: 90,
-    sets: [buildSet('curl-1', 14, 12), buildSet('curl-2', 14, 12), buildSet('curl-3', 12, 15)],
-  },
-];
+function buildTodaySession(goal: GoalType): ExerciseSession[] {
+  const weekKey = getIsoWeekNumber(new Date());
+  const goalProfile = GOAL_PROFILES[goal];
+
+  return EXERCISE_SLUGS.map((slug) => {
+    const slot = EXERCISE_SLOTS_BY_SLUG[slug];
+    const { exercise, rotated } = pickExerciseForSession(slot, weekKey);
+    const history = LAST_SESSION_HISTORY_BY_SLUG[slug];
+    const suggestion = suggestNextLoad(history.sets, history.targetReps);
+    const previousWeightKg = history.sets[history.sets.length - 1].weightKg;
+
+    return {
+      id: exercise.id,
+      name: exercise.name,
+      muscleGroup: MUSCLE_GROUP_BY_SLUG[slug],
+      restSeconds: clampRestSecondsToGoal(history.restSeconds, goalProfile),
+      rotated,
+      rationale: suggestion.rationale,
+      sets: TARGET_REPS_PER_SET_BY_SLUG[slug].map((targetReps, index) =>
+        buildSet(`${slug}-${index + 1}`, previousWeightKg, targetReps, suggestion.weightKg),
+      ),
+    };
+  });
+}
 
 export default function EntrenamientoScreen() {
   const insets = useSafeAreaInsets();
-  const [exercises, setExercises] = useState<ExerciseSession[]>(INITIAL_SESSION);
+  const { goal } = useGoal();
+  const goalProfile = GOAL_PROFILES[goal];
+  // Cambiar de objetivo a mitad de sesión recalcula toda la sesión del día;
+  // no se preserva el progreso de series ya completadas (caso borde aceptado).
+  const [exercises, setExercises] = useState<ExerciseSession[]>(() => buildTodaySession(goal));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [restTriggerKey, setRestTriggerKey] = useState(0);
+
+  const isFirstGoalRender = useRef(true);
+  useEffect(() => {
+    if (isFirstGoalRender.current) {
+      isFirstGoalRender.current = false;
+      return;
+    }
+    setExercises(buildTodaySession(goal));
+    setCurrentIndex(0);
+    setRestTriggerKey(0);
+  }, [goal]);
 
   const currentExercise = exercises[currentIndex];
   const totalExercises = exercises.length;
@@ -136,15 +158,31 @@ export default function EntrenamientoScreen() {
         contentContainerStyle={{ paddingTop: 20, paddingBottom: insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
       >
+        {/* Banner de objetivo activo */}
+        <View className="mb-4 rounded-2xl border border-border bg-surface px-4 py-3">
+          <Text className="text-xs font-bold uppercase tracking-widest text-primary">
+            Objetivo: {goalProfile.displayName}
+          </Text>
+          <Text className="mt-0.5 text-xs text-text-secondary">{goalProfile.focus}</Text>
+        </View>
+
         {/* Header de sesión */}
         <View className="mb-6">
           <Text className="text-xs font-bold uppercase tracking-widest text-primary">
             Ejercicio {currentIndex + 1} de {totalExercises}
           </Text>
           <Text className="mt-1 text-3xl font-black text-text-primary">{currentExercise.name}</Text>
-          <Text className="mt-1 text-sm font-medium text-text-secondary">
-            {currentExercise.muscleGroup}
-          </Text>
+          <View className="mt-1 flex-row items-center gap-2">
+            <Text className="text-sm font-medium text-text-secondary">{currentExercise.muscleGroup}</Text>
+            {currentExercise.rotated && (
+              <View className="rounded-full bg-surface-alt px-2 py-0.5">
+                <Text className="text-[10px] font-bold uppercase tracking-wide text-secondary">
+                  Alternado esta semana
+                </Text>
+              </View>
+            )}
+          </View>
+          <Text className="mt-1 text-xs text-text-muted">{currentExercise.rationale}</Text>
 
           <View className="mt-4 h-1.5 flex-row gap-1 overflow-hidden rounded-full">
             {exercises.map((exercise, index) => (
@@ -165,7 +203,7 @@ export default function EntrenamientoScreen() {
               key={set.id}
               setNumber={index + 1}
               previousWeightKg={set.previousWeightKg}
-              suggestedWeightKg={suggestNextWeight(set.previousWeightKg)}
+              suggestedWeightKg={set.suggestedWeightKg}
               targetReps={set.targetReps}
               weightKg={set.weightKg}
               reps={set.reps}
@@ -189,7 +227,7 @@ export default function EntrenamientoScreen() {
           <RestTimer durationSeconds={currentExercise.restSeconds} triggerKey={restTriggerKey} />
         </View>
 
-        {/* Siguiente ejercicio (solo UI, sin lógica real de alternancia) */}
+        {/* Siguiente ejercicio de la sesión */}
         <PrimaryButton
           label={isLastExercise ? 'Sesión completa' : 'Siguiente ejercicio'}
           onPress={handleNextExercise}
