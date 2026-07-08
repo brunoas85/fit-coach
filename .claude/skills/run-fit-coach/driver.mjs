@@ -98,6 +98,12 @@ async function run(line) {
       console.log(`[tab] ${arg}`);
       break;
     }
+    case 'scroll': {
+      const p = await ensurePage();
+      await p.mouse.wheel(0, Number(arg));
+      console.log(`[scroll] ${arg}`);
+      break;
+    }
     case 'wait-for': {
       const p = await ensurePage();
       const { locator } = parseTarget(arg);
@@ -110,6 +116,35 @@ async function run(line) {
       const { locator } = parseTarget(arg);
       await locator(p).first().click();
       console.log(`[click] ${arg}`);
+      break;
+    }
+    case 'clickn': {
+      // clickn <0-based-index> <target> — for disambiguating repeated targets
+      // (e.g. several identical "+" stepper buttons on the same visible
+      // screen). Filters to matches that are actually clickable (not
+      // occluded) before indexing, because React Navigation keeps inactive
+      // tab screens mounted, so a plain text match can silently resolve to
+      // an element on a hidden background tab with the same text (e.g. a
+      // different screen's own "+" stepper) instead of the visible one.
+      const [indexStr, ...targetParts] = rest;
+      const target = targetParts.join(' ');
+      const p = await ensurePage();
+      const { locator } = parseTarget(target);
+      const all = await locator(p).all();
+      const actionable = [];
+      for (const candidate of all) {
+        try {
+          await candidate.click({ trial: true, timeout: 500 });
+          actionable.push(candidate);
+        } catch {
+          // not currently clickable (hidden/occluded) — skip it
+        }
+      }
+      if (actionable.length === 0) {
+        throw new Error(`no actionable match for target: ${target}`);
+      }
+      await actionable[Number(indexStr)].click();
+      console.log(`[clickn] ${indexStr} ${target} (${actionable.length} actionable of ${all.length} total matches)`);
       break;
     }
     case 'fill': {

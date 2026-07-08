@@ -85,9 +85,11 @@ Driver commands:
 | `wait-for <css selector>` | wait for a CSS selector to appear |
 | `click text=<text>` | click the first element with that exact text |
 | `click <css selector>` | click a CSS selector |
+| `clickn <0-based-index> <target>` | click the Nth *actually clickable* match for a repeated target (e.g. several identical "+" stepper buttons) — see Gotchas below for why this exists |
 | `fill <selector> <value>` | fill an input through React's controlled-input pipeline |
 | `press <key>` | press a keyboard key, e.g. `Enter` |
 | `wait <ms>` | fixed wait — last resort, prefer `wait-for` |
+| `scroll <dy>` | scroll the page by `dy` px (mouse wheel at last clicked/default position) |
 | `screenshot [name]` | save PNG to `screenshots/<name>.png` (auto-named if omitted) |
 | `console-errors` | print collected `console.error`/`pageerror` messages so far |
 | `quit` | close the browser and exit |
@@ -133,6 +135,22 @@ Expect no output / exit code 0. Run this after any change under `src/`.
   (this is what the driver's `tab` command does) and `wait-for text=…`
   against something more specific (like the "Ejercicio 1 de 5" line) to
   confirm the screen itself loaded.
+- **React Navigation keeps every visited tab screen mounted in the DOM**,
+  not just the active one — it doesn't unmount on blur by default. A
+  plain `text=` locator searches the *whole* DOM, so once you've visited
+  e.g. Entrenamiento (which has several "+"/"-" stepper buttons) and then
+  switch to another tab that also has "+" buttons (like the meal-macro
+  steppers on Nutrición), `click text=+` can silently resolve to a
+  stepper on the hidden background tab instead of the one you're looking
+  at — Playwright reports this as `<element> from <div>… subtree
+  intercepts pointer events` and retries for the full 30s timeout, since
+  the background tab's button is real and "visible" (nonzero size, not
+  `display:none`) but occluded by the active tab's content painted over
+  it at that pixel. Use `clickn <index> <target>` instead of a plain
+  `text=` click whenever the target text is likely to repeat across
+  screens (steppers, generic buttons) — it filters candidates down to
+  the ones that are actually clickable (via a `{ trial: true }` probe)
+  before indexing, so it only sees the currently active tab's matches.
 - **`console-errors` will always show `NotAllowedError: Wake Lock
   permission request denied`** once you complete a set on the
   Entrenamiento screen. That's `expo-keep-awake`'s web implementation
