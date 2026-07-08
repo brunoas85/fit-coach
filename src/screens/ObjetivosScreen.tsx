@@ -1,12 +1,15 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import PrimaryButton from '../components/PrimaryButton';
+import { useAuth } from '../lib/auth/AuthContext';
 import { GOAL_ORDER, GOAL_PROFILES } from '../lib/goals/goalProfiles';
 import { useGoal } from '../lib/goals/GoalContext';
 
 export default function ObjetivosScreen() {
   const insets = useSafeAreaInsets();
   const { goal, setGoal } = useGoal();
+  const { signOut } = useAuth();
 
   return (
     <View className="flex-1 bg-background">
@@ -81,6 +84,10 @@ export default function ObjetivosScreen() {
             </Pressable>
           );
         })}
+
+        <View className="mt-4">
+          <PrimaryButton label="Cerrar sesión" onPress={signOut} variant="outline" />
+        </View>
       </ScrollView>
     </View>
   );

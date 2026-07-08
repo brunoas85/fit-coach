@@ -45,6 +45,7 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['profiles']['Insert']>;
+        Relationships: [];
       };
       goal_profiles: {
         Row: {
@@ -57,6 +58,7 @@ export interface Database {
         };
         Insert: Database['public']['Tables']['goal_profiles']['Row'];
         Update: Partial<Database['public']['Tables']['goal_profiles']['Row']>;
+        Relationships: [];
       };
       muscle_groups: {
         Row: {
@@ -74,6 +76,7 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['muscle_groups']['Insert']>;
+        Relationships: [];
       };
       exercises: {
         Row: {
@@ -101,6 +104,7 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['exercises']['Insert']>;
+        Relationships: [];
       };
       exercise_muscles: {
         Row: {
@@ -114,6 +118,7 @@ export interface Database {
           role?: ExerciseMuscleRole;
         };
         Update: Partial<Database['public']['Tables']['exercise_muscles']['Insert']>;
+        Relationships: [];
       };
       exercise_equivalents: {
         Row: {
@@ -127,6 +132,7 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['exercise_equivalents']['Insert']>;
+        Relationships: [];
       };
       workout_sessions: {
         Row: {
@@ -150,6 +156,7 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['workout_sessions']['Insert']>;
+        Relationships: [];
       };
       sets: {
         Row: {
@@ -179,7 +186,13 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['sets']['Insert']>;
+        Relationships: [];
       };
     };
+    // Requeridos por el generic `GenericSchema` de @supabase/postgrest-js para
+    // que la inferencia de tipos de `.from(...)` funcione (no hay vistas ni
+    // funciones RPC en el schema todavía).
+    Views: Record<string, never>;
+    Functions: Record<string, never>;
   };
 }

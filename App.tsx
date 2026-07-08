@@ -1,21 +1,16 @@
 import './global.css';
 
-import { NavigationContainer } from '@react-navigation/native';
-import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import RootTabNavigator from './src/navigation/RootTabNavigator';
-import { GoalProvider } from './src/lib/goals/GoalContext';
-import { NutritionDiaryProvider } from './src/lib/nutrition/NutritionDiaryContext';
+import AppContent from './src/AppContent';
+import { AuthProvider } from './src/lib/auth/AuthContext';
 
 export default function App() {
   return (
-    <GoalProvider>
-      <NutritionDiaryProvider>
-        <NavigationContainer>
-          <RootTabNavigator />
-          <StatusBar style="light" />
-        </NavigationContainer>
-      </NutritionDiaryProvider>
-    </GoalProvider>
+    <SafeAreaProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }

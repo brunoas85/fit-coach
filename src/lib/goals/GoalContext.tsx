@@ -1,10 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
+import { useAuth } from '../auth/AuthContext';
 import type { GoalType } from '../database.types';
-import { DEFAULT_GOAL, GOAL_ORDER } from './goalProfiles';
-
-export const SELECTED_GOAL_STORAGE_KEY = 'fit-coach:selected-goal';
+import { supabase } from '../supabase';
+import { DEFAULT_GOAL } from './goalProfiles';
 
 export type GoalContextValue = {
   goal: GoalType;
@@ -14,22 +13,31 @@ export type GoalContextValue = {
 
 const GoalContext = createContext<GoalContextValue | undefined>(undefined);
 
-function isGoalType(value: string): value is GoalType {
-  return (GOAL_ORDER as string[]).includes(value);
-}
-
 export function GoalProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
   const [goal, setGoalState] = useState<GoalType>(DEFAULT_GOAL);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    if (!user) {
+      setGoalState(DEFAULT_GOAL);
+      setIsLoading(false);
+      return;
+    }
+
     let isMounted = true;
+    setIsLoading(true);
 
     (async () => {
       try {
-        const stored = await AsyncStorage.getItem(SELECTED_GOAL_STORAGE_KEY);
-        if (isMounted && stored && isGoalType(stored)) {
-          setGoalState(stored);
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('goal')
+          .eq('id', user.id)
+          .single();
+
+        if (isMounted && !error) {
+          setGoalState(data.goal ?? DEFAULT_GOAL);
         }
       } finally {
         if (isMounted) {
@@ -41,13 +49,22 @@ export function GoalProvider({ children }: { children: React.ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user]);
 
   const setGoal = (nextGoal: GoalType) => {
     setGoalState(nextGoal);
-    AsyncStorage.setItem(SELECTED_GOAL_STORAGE_KEY, nextGoal).catch((error) => {
-      console.warn('No se pudo persistir el objetivo seleccionado.', error);
-    });
+    if (!user) {
+      return;
+    }
+    supabase
+      .from('profiles')
+      .update({ goal: nextGoal })
+      .eq('id', user.id)
+      .then(({ error }) => {
+        if (error) {
+          console.warn('No se pudo persistir el objetivo seleccionado.', error);
+        }
+      });
   };
 
   const value = useMemo<GoalContextValue>(
