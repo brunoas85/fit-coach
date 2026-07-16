@@ -219,3 +219,131 @@ create index idx_sets_user_exercise_completed
 
 create index idx_sets_workout_session
   on public.sets (workout_session_id, set_number);
+
+-- ---------------------------------------------------------------------------
+-- nutrition_plans: planes dietéticos por objetivo
+-- ---------------------------------------------------------------------------
+
+create table public.nutrition_plans (
+  id uuid primary key default gen_random_uuid(),
+  goal public.goal_type not null,
+  name text not null,
+  description text,
+  calories_daily integer check (calories_daily > 0),
+  carbs_percentage numeric(5, 2) check (carbs_percentage >= 0 and carbs_percentage <= 100),
+  protein_percentage numeric(5, 2) check (protein_percentage >= 0 and protein_percentage <= 100),
+  fat_percentage numeric(5, 2) check (fat_percentage >= 0 and fat_percentage <= 100),
+  notes text,
+  created_at timestamptz not null default now(),
+  unique (goal, name)
+);
+
+comment on table public.nutrition_plans is 'Planes nutricionales recomendados según objetivo de entrenamiento (runner, hipertrofia, ciclista, etc).';
+
+create index idx_nutrition_plans_goal
+  on public.nutrition_plans (goal);
+
+-- ---------------------------------------------------------------------------
+-- supplements: catálogo de suplementos
+-- ---------------------------------------------------------------------------
+
+create table public.supplements (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null,
+  category text not null,
+  description text,
+  dosage_recommended text,
+  timing_notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.supplements is 'Catálogo de suplementos con dosis e información de timing.';
+
+create trigger set_supplements_updated_at
+  before update on public.supplements
+  for each row execute procedure public.set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- user_supplements: suplementos que toma cada usuario
+-- ---------------------------------------------------------------------------
+
+create table public.user_supplements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  supplement_id uuid not null references public.supplements (id) on delete cascade,
+  start_date date not null default now()::date,
+  end_date date,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint user_supplements_end_after_start
+    check (end_date is null or end_date >= start_date)
+);
+
+comment on table public.user_supplements is 'Registro de suplementos activos por usuario.';
+
+create index idx_user_supplements_user
+  on public.user_supplements (user_id, end_date);
+
+create trigger set_user_supplements_updated_at
+  before update on public.user_supplements
+  for each row execute procedure public.set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- nutrition_diary: registro diario de comidas
+-- ---------------------------------------------------------------------------
+
+create table public.nutrition_diary (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  meal_date date not null default now()::date,
+  meal_type text check (meal_type in ('breakfast', 'lunch', 'dinner', 'snack')),
+  description text,
+  calories integer check (calories >= 0),
+  protein_g numeric(6, 2) check (protein_g >= 0),
+  carbs_g numeric(6, 2) check (carbs_g >= 0),
+  fat_g numeric(6, 2) check (fat_g >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.nutrition_diary is 'Diario de comidas registrado por usuario para seguimiento nutricional.';
+
+create index idx_nutrition_diary_user_date
+  on public.nutrition_diary (user_id, meal_date desc);
+
+create trigger set_nutrition_diary_updated_at
+  before update on public.nutrition_diary
+  for each row execute procedure public.set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- meal_photos: fotos de comidas para análisis con IA (Computer Vision)
+-- ---------------------------------------------------------------------------
+
+create table public.meal_photos (
+  id uuid primary key default gen_random_uuid(),
+  nutrition_diary_id uuid not null references public.nutrition_diary (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  storage_path text not null,
+  ai_analysis jsonb,
+  ai_estimated_calories integer,
+  ai_estimated_protein_g numeric(6, 2),
+  ai_estimated_carbs_g numeric(6, 2),
+  ai_estimated_fat_g numeric(6, 2),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+comment on table public.meal_photos is 'Fotos de comidas para análisis automático con Computer Vision (IA) y estimación de macros.';
+
+create index idx_meal_photos_nutrition_diary
+  on public.meal_photos (nutrition_diary_id);
+
+create index idx_meal_photos_user_created
+  on public.meal_photos (user_id, created_at desc);
+
+create trigger set_meal_photos_updated_at
+  before update on public.meal_photos
+  for each row execute procedure public.set_updated_at();
