@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../lib/auth/AuthContext';
+import { useThemeColors } from '../theme/ThemeContext';
 
 type AuthMode = 'sign-in' | 'sign-up';
 
@@ -15,6 +16,7 @@ const MODE_OPTIONS: { key: AuthMode; label: string }[] = [
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const { signIn, signUp } = useAuth();
+  const colors = useThemeColors();
 
   const [mode, setMode] = useState<AuthMode>('sign-in');
   const [email, setEmail] = useState('');
@@ -118,7 +120,7 @@ export default function AuthScreen() {
             autoCorrect={false}
             keyboardType="email-address"
             placeholder="tu@email.com"
-            placeholderTextColor="#6B7178"
+            placeholderTextColor={colors['text-muted']}
             className="rounded-xl border border-border bg-surface-alt px-4 py-3.5 text-base text-text-primary"
           />
         </View>
@@ -134,7 +136,7 @@ export default function AuthScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             placeholder="••••••••"
-            placeholderTextColor="#6B7178"
+            placeholderTextColor={colors['text-muted']}
             className="rounded-xl border border-border bg-surface-alt px-4 py-3.5 text-base text-text-primary"
           />
         </View>

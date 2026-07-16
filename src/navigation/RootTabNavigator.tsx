@@ -1,10 +1,11 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
+import ThemeToggleButton from '../components/ThemeToggleButton';
 import AnatomiaScreen from '../screens/AnatomiaScreen';
 import EntrenamientoScreen from '../screens/EntrenamientoScreen';
 import NutricionScreen from '../screens/NutricionScreen';
 import ObjetivosScreen from '../screens/ObjetivosScreen';
-import colors from '../theme/colors';
+import { useThemeColors } from '../theme/ThemeContext';
 
 export type RootTabParamList = {
   Entrenamiento: undefined;
@@ -16,6 +17,8 @@ export type RootTabParamList = {
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
 export default function RootTabNavigator() {
+  const colors = useThemeColors();
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -24,6 +27,7 @@ export default function RootTabNavigator() {
         headerTintColor: colors['text-primary'],
         headerShadowVisible: false,
         headerTitleStyle: { fontWeight: '700' },
+        headerRight: () => <ThemeToggleButton />,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,

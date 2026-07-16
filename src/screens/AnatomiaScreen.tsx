@@ -9,7 +9,7 @@ import {
   type BodyView,
   type MuscleGroupSlug,
 } from '../lib/anatomy/muscleGroups';
-import colors from '../theme/colors';
+import { useThemeColors } from '../theme/ThemeContext';
 
 const VIEW_OPTIONS: { key: BodyView; label: string }[] = [
   { key: 'front', label: 'Frente' },
@@ -18,6 +18,7 @@ const VIEW_OPTIONS: { key: BodyView; label: string }[] = [
 
 export default function AnatomiaScreen() {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const [activeView, setActiveView] = useState<BodyView>('front');
   const [selectedSlug, setSelectedSlug] = useState<MuscleGroupSlug | undefined>(undefined);
 

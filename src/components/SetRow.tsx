@@ -46,7 +46,7 @@ export default function SetRow({
             }`}
           >
             <Text
-              className={`text-xs font-bold ${completed ? 'text-background' : 'text-text-secondary'}`}
+              className={`text-xs font-bold ${completed ? 'text-on-accent' : 'text-text-secondary'}`}
             >
               {completed ? '✓' : setNumber}
             </Text>

@@ -1,4 +1,5 @@
 import type { GoalType } from '../database.types';
+import { getExerciseDemo } from '../training/exerciseDemos';
 import { GOAL_EXERCISE_PLANS } from '../training/mockTrainingData';
 
 export type MuscleGroupSlug =
@@ -130,38 +131,6 @@ function getMuscleGroupSlugsByLabel(label: string): MuscleGroupSlug[] {
   return MUSCLE_GROUP_SLUGS_BY_LABEL[label] ?? [];
 }
 
-const TECHNIQUE_TIP_FALLBACK =
-  'Ejecutá el movimiento con control, sin comprometer la técnica por más peso o velocidad.';
-
-export const TECHNIQUE_TIP_BY_SLOT_SLUG: Record<string, string> = {
-  'bench-press':
-    'Bajá la barra con control hasta rozar el pecho y evitá rebotarla para no perder tensión ni lastimar los hombros.',
-  'barbell-row': 'Mantené la espalda neutra y tirá la barra hacia el abdomen sin usar impulso de cadera.',
-  squat:
-    'Bajá manteniendo el pecho erguido y las rodillas alineadas con la punta de los pies, sin que colapsen hacia adentro.',
-  'shoulder-press': 'Empujá la carga hacia arriba sin arquear excesivamente la zona lumbar.',
-  'bicep-curl': 'Mantené los codos pegados al torso y evitá balancear el cuerpo para levantar más peso.',
-  plank: 'Mantené una línea recta entre hombros, cadera y tobillos sin dejar caer la pelvis.',
-  'walking-lunge':
-    'Dá un paso amplio y bajá hasta que ambas rodillas formen aproximadamente 90 grados, sin que la rodilla delantera se adelante demasiado a la punta del pie.',
-  'glute-bridge': 'Apretá los glúteos en la parte alta del movimiento en vez de hiperextender la zona lumbar.',
-  'bodyweight-squat': 'Sentá la cadera hacia atrás y abajo manteniendo los talones apoyados en todo momento.',
-  'calf-raise': 'Subí hasta la punta de los pies con control y bajá completo para aprovechar el rango de movimiento.',
-  'bulgarian-split-squat':
-    'Apoyá el pie trasero elevado y bajá verticalmente controlando que la rodilla delantera no colapse hacia adentro.',
-  'romanian-deadlift': 'Empujá la cadera hacia atrás manteniendo la espalda recta y la barra cerca de las piernas.',
-  'leg-extension': 'Extendé la rodilla de forma controlada sin usar impulso ni bloquear bruscamente al final.',
-  'lumbar-plank': 'Sostené la posición activando el core sin dejar que la zona lumbar se hunda.',
-  'box-jump': 'Aterrizá con las rodillas ligeramente flexionadas para amortiguar el impacto, sin bloquearlas.',
-  'single-leg-deadlift':
-    'Mantené la cadera y los hombros cuadrados mientras bajás el torso, usando la pierna de apoyo para el equilibrio.',
-  'russian-twist': 'Girá el torso desde el core y no solo desde los brazos para evitar cargar la zona lumbar.',
-  'high-knee-skipping': 'Llevá la rodilla activamente hacia arriba manteniendo el torso erguido y el ritmo constante.',
-  deadlift:
-    'Mantené la barra pegada al cuerpo y la espalda neutra durante todo el levantamiento, empujando el piso con las piernas.',
-  burpees: 'Apoyá las manos con firmeza antes de saltar hacia atrás para evitar que la zona lumbar se hunda.',
-};
-
 export type MuscleExerciseFamily = {
   slotSlug: string;
   muscleGroup: string;
@@ -186,7 +155,7 @@ export function getMuscleExerciseFamilies(muscleSlug: MuscleGroupSlug): MuscleEx
         muscleGroup: config.muscleGroup,
         primaryName: config.slot.primary.name,
         equivalentNames: config.slot.equivalents.map((equivalent) => equivalent.name),
-        techniqueTip: TECHNIQUE_TIP_BY_SLOT_SLUG[config.slug] ?? TECHNIQUE_TIP_FALLBACK,
+        techniqueTip: getExerciseDemo(config.slug).summary,
       });
     }
   }

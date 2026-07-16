@@ -7,10 +7,11 @@ import RootTabNavigator from './navigation/RootTabNavigator';
 import { useAuth } from './lib/auth/AuthContext';
 import { GoalProvider } from './lib/goals/GoalContext';
 import { NutritionDiaryProvider } from './lib/nutrition/NutritionDiaryContext';
-import colors from './theme/colors';
+import { useTheme } from './theme/ThemeContext';
 
 export default function AppContent() {
   const { session, isLoading } = useAuth();
+  const { theme, colors } = useTheme();
 
   if (isLoading) {
     return (
@@ -29,7 +30,7 @@ export default function AppContent() {
       <NutritionDiaryProvider>
         <NavigationContainer>
           <RootTabNavigator />
-          <StatusBar style="light" />
+          <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
         </NavigationContainer>
       </NutritionDiaryProvider>
     </GoalProvider>

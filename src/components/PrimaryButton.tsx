@@ -14,12 +14,12 @@ const VARIANT_STYLES: Record<PrimaryButtonVariant, { container: string; pressed:
   primary: {
     container: 'bg-primary',
     pressed: 'bg-primary-dark',
-    text: 'text-background',
+    text: 'text-on-accent',
   },
   secondary: {
     container: 'bg-secondary',
     pressed: 'bg-secondary',
-    text: 'text-background',
+    text: 'text-on-accent',
   },
   outline: {
     container: 'bg-transparent border border-border',
@@ -31,7 +31,7 @@ const VARIANT_STYLES: Record<PrimaryButtonVariant, { container: string; pressed:
 /**
  * Botón de acción principal reusable, pensado para ser el único elemento de
  * más jerarquía visual en cada pantalla (CTA). Reusa la paleta de
- * `src/theme/colors.js` para mantener consistencia entre módulos.
+ * `src/theme/palettes.ts` para mantener consistencia entre módulos.
  */
 export default function PrimaryButton({
   label,

@@ -8,6 +8,7 @@ import SetRow from '../components/SetRow';
 import type { GoalType } from '../lib/database.types';
 import { GOAL_PROFILES, clampRestSecondsToGoal } from '../lib/goals/goalProfiles';
 import { useGoal } from '../lib/goals/GoalContext';
+import { getExerciseDemo } from '../lib/training/exerciseDemos';
 import type { ExerciseRef } from '../lib/training/exerciseRotation';
 import { getIsoWeekNumber, pickExerciseForSession } from '../lib/training/exerciseRotation';
 import { GOAL_EXERCISE_PLANS } from '../lib/training/mockTrainingData';
@@ -27,6 +28,8 @@ type SetData = {
 type ExerciseSession = {
   id: string;
   name: string;
+  /** Slug del slot de ejercicio (ej. "bench-press"), usado para buscar su demo de técnica. */
+  slug: string;
   muscleGroup: string;
   /** Duración de descanso sugerida para este ejercicio (seg), clampeada al rango del objetivo activo. */
   restSeconds: number;
@@ -63,6 +66,7 @@ function buildTodaySession(goal: GoalType): ExerciseSession[] {
     return {
       id: exercise.id,
       name: exercise.name,
+      slug: config.slug,
       muscleGroup: config.muscleGroup,
       restSeconds: clampRestSecondsToGoal(config.history.restSeconds, goalProfile),
       rationale: suggestion.rationale,
@@ -85,6 +89,7 @@ export default function EntrenamientoScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [restTriggerKey, setRestTriggerKey] = useState(0);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isDemoOpen, setIsDemoOpen] = useState(false);
 
   const isFirstGoalRender = useRef(true);
   useEffect(() => {
@@ -96,15 +101,18 @@ export default function EntrenamientoScreen() {
     setCurrentIndex(0);
     setRestTriggerKey(0);
     setIsPickerOpen(false);
+    setIsDemoOpen(false);
   }, [goal]);
 
   useEffect(() => {
     setIsPickerOpen(false);
+    setIsDemoOpen(false);
   }, [currentIndex]);
 
   const currentExercise = exercises[currentIndex];
   const totalExercises = exercises.length;
   const isLastExercise = currentIndex === totalExercises - 1;
+  const demo = getExerciseDemo(currentExercise.slug);
 
   // El ejercicio "activo" puede ser el primario o una alternancia elegida manualmente
   // (o por rotación automática), así que se recalcula contra el primario del slot en vez
@@ -137,6 +145,16 @@ export default function EntrenamientoScreen() {
         index !== currentIndex ? exercise : { ...exercise, id: option.id, name: option.name },
       ),
     );
+    setIsPickerOpen(false);
+  };
+
+  const handleTogglePicker = () => {
+    setIsPickerOpen((prev) => !prev);
+    setIsDemoOpen(false);
+  };
+
+  const handleToggleDemo = () => {
+    setIsDemoOpen((prev) => !prev);
     setIsPickerOpen(false);
   };
 
@@ -174,14 +192,24 @@ export default function EntrenamientoScreen() {
 
           <View className="mt-1 flex-row items-start justify-between">
             <Text className="flex-1 text-3xl font-black text-text-primary">{currentExercise.name}</Text>
-            <Pressable
-              onPress={() => setIsPickerOpen((prev) => !prev)}
-              className="ml-2 mt-1 rounded-full border border-border bg-surface-alt px-3 py-1.5 active:opacity-70"
-            >
-              <Text className="text-[11px] font-bold uppercase tracking-wide text-text-secondary">
-                Cambiar ejercicio
-              </Text>
-            </Pressable>
+            <View className="ml-2 mt-1 flex-row gap-2">
+              <Pressable
+                onPress={handleToggleDemo}
+                className="rounded-full border border-border bg-surface-alt px-3 py-1.5 active:opacity-70"
+              >
+                <Text className="text-[11px] font-bold uppercase tracking-wide text-text-secondary">
+                  Ver demo
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleTogglePicker}
+                className="rounded-full border border-border bg-surface-alt px-3 py-1.5 active:opacity-70"
+              >
+                <Text className="text-[11px] font-bold uppercase tracking-wide text-text-secondary">
+                  Cambiar ejercicio
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           <View className="mt-1 flex-row items-center gap-2">
@@ -219,6 +247,34 @@ export default function EntrenamientoScreen() {
                   </Pressable>
                 );
               })}
+            </View>
+          )}
+
+          {isDemoOpen && (
+            <View className="mt-3 rounded-2xl border border-border bg-surface p-4">
+              <Text className="text-sm text-text-secondary">{demo.summary}</Text>
+
+              <Text className="mb-2 mt-4 text-xs font-bold uppercase tracking-widest text-text-secondary">
+                Pasos
+              </Text>
+              {demo.steps.map((step, index) => (
+                <View key={step} className="mb-2 flex-row items-start">
+                  <View className="mr-3 h-7 w-7 items-center justify-center rounded-full bg-surface-alt">
+                    <Text className="text-xs font-bold text-text-secondary">{index + 1}</Text>
+                  </View>
+                  <Text className="flex-1 pt-1 text-sm text-text-primary">{step}</Text>
+                </View>
+              ))}
+
+              <Text className="mb-2 mt-4 text-xs font-bold uppercase tracking-widest text-text-secondary">
+                Errores comunes
+              </Text>
+              {demo.commonMistakes.map((mistake) => (
+                <Text key={mistake} className="mb-1 text-xs text-secondary">
+                  {'— '}
+                  {mistake}
+                </Text>
+              ))}
             </View>
           )}
 

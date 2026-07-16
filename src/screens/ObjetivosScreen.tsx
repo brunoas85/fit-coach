@@ -49,7 +49,7 @@ export default function ObjetivosScreen() {
                   >
                     <Text
                       className={`text-xs font-bold ${
-                        isSelected ? 'text-background' : 'text-text-secondary'
+                        isSelected ? 'text-on-accent' : 'text-text-secondary'
                       }`}
                     >
                       {isSelected ? '✓' : ''}
