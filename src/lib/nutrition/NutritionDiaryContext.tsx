@@ -1,6 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
+import { useAuth } from '../auth/AuthContext';
+import { useDayKey } from '../useDayKey';
+
 export type MealType = 'desayuno' | 'almuerzo' | 'merienda' | 'cena' | 'snack';
 
 export type MealEntry = {
@@ -14,15 +17,8 @@ export type MealEntry = {
   loggedAt: string;
 };
 
-function todayDateKey(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-export const NUTRITION_DIARY_STORAGE_KEY = `fit-coach:nutrition-diary:${todayDateKey()}`;
+const storageKeyFor = (userId: string, dayKey: string) =>
+  `fit-coach:nutrition-diary:${userId}:${dayKey}`;
 
 export type NutritionDiaryContextValue = {
   entries: MealEntry[];
@@ -34,15 +30,19 @@ export type NutritionDiaryContextValue = {
 const NutritionDiaryContext = createContext<NutritionDiaryContextValue | undefined>(undefined);
 
 export function NutritionDiaryProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const storageKey = storageKeyFor(user?.id ?? 'anonimo', useDayKey());
   const [entries, setEntries] = useState<MealEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
+    setEntries([]);
+    setIsLoading(true);
 
     (async () => {
       try {
-        const stored = await AsyncStorage.getItem(NUTRITION_DIARY_STORAGE_KEY);
+        const stored = await AsyncStorage.getItem(storageKey);
         if (isMounted && stored) {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed)) {
@@ -59,10 +59,10 @@ export function NutritionDiaryProvider({ children }: { children: React.ReactNode
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [storageKey]);
 
   const persist = (nextEntries: MealEntry[]) => {
-    AsyncStorage.setItem(NUTRITION_DIARY_STORAGE_KEY, JSON.stringify(nextEntries)).catch(
+    AsyncStorage.setItem(storageKey, JSON.stringify(nextEntries)).catch(
       (error) => {
         console.warn('No se pudo persistir el diario de comidas.', error);
       }
@@ -92,7 +92,7 @@ export function NutritionDiaryProvider({ children }: { children: React.ReactNode
 
   const value = useMemo<NutritionDiaryContextValue>(
     () => ({ entries, addEntry, removeEntry, isLoading }),
-    [entries, isLoading]
+    [entries, isLoading, storageKey]
   );
 
   return (

@@ -9,6 +9,9 @@
  * (o --local si se corre `supabase start` contra Docker).
  */
 
+import type { ActivityType } from './profile/activities';
+import type { RoutePoint } from './routes/geo';
+
 export type GoalType =
   | 'runner'
   | 'hipertrofia'
@@ -186,6 +189,46 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['sets']['Insert']>;
+        Relationships: [];
+      };
+      daily_checkins: {
+        Row: {
+          user_id: string;
+          checkin_date: string;
+          activity: ActivityType;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          checkin_date: string;
+          activity: ActivityType;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['daily_checkins']['Insert']>;
+        Relationships: [];
+      };
+      routes: {
+        Row: {
+          id: string;
+          user_id: string;
+          activity: ActivityType;
+          started_at: string;
+          ended_at: string;
+          distance_m: number;
+          points: RoutePoint[];
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          activity: ActivityType;
+          started_at: string;
+          ended_at: string;
+          distance_m: number;
+          points: RoutePoint[];
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['routes']['Insert']>;
         Relationships: [];
       };
     };

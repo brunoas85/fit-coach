@@ -1,6 +1,13 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
-export type TabIconName = 'entrenamiento' | 'historial' | 'objetivos' | 'anatomia' | 'nutricion';
+export type TabIconName =
+  | 'hoy'
+  | 'entrenamiento'
+  | 'recorrido'
+  | 'historial'
+  | 'objetivos'
+  | 'anatomia'
+  | 'nutricion';
 
 type TabIconProps = {
   name: TabIconName;
@@ -21,6 +28,18 @@ export default function TabIcon({ name, color, size = 24 }: TabIconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
+      {name === 'hoy' && (
+        <>
+          <Circle cx={12} cy={12} r={4} />
+          <Path d="M12 2.5 V4.5 M12 19.5 V21.5 M2.5 12 H4.5 M19.5 12 H21.5 M5.3 5.3 L6.7 6.7 M17.3 17.3 L18.7 18.7 M5.3 18.7 L6.7 17.3 M17.3 6.7 L18.7 5.3" />
+        </>
+      )}
+      {name === 'recorrido' && (
+        <>
+          <Path d="M12 21 C8 16.5 5.5 13 5.5 9.5 A6.5 6.5 0 0 1 18.5 9.5 C18.5 13 16 16.5 12 21 Z" />
+          <Circle cx={12} cy={9.5} r={2.3} />
+        </>
+      )}
       {name === 'entrenamiento' && <Path d="M2 19 L8.5 7 L12.5 14 L15.5 9.5 L22 19 Z" />}
       {name === 'historial' && (
         <>

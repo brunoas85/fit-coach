@@ -6,13 +6,17 @@ import ThemeToggleButton from '../components/ThemeToggleButton';
 import AnatomiaScreen from '../screens/AnatomiaScreen';
 import EntrenamientoScreen from '../screens/EntrenamientoScreen';
 import HistorialScreen from '../screens/HistorialScreen';
+import HoyScreen from '../screens/HoyScreen';
 import NutricionScreen from '../screens/NutricionScreen';
 import ObjetivosScreen from '../screens/ObjetivosScreen';
+import RecorridoScreen from '../screens/RecorridoScreen';
 import { FONT_BOLD, FONT_SEMIBOLD } from '../theme/fonts';
 import { useThemeColors } from '../theme/ThemeContext';
 
 export type RootTabParamList = {
+  Hoy: undefined;
   Entrenamiento: undefined;
+  Recorrido: undefined;
   Historial: undefined;
   Objetivos: undefined;
   Anatomia: undefined;
@@ -43,15 +47,29 @@ export default function RootTabNavigator() {
         },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors['text-secondary'],
-        tabBarLabelStyle: { fontFamily: FONT_SEMIBOLD, fontSize: 12 },
+        tabBarLabelStyle: { fontFamily: FONT_SEMIBOLD, fontSize: 10 },
+        tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
+      <Tab.Screen
+        name="Hoy"
+        component={HoyScreen}
+        options={{ tabBarIcon: ({ color }) => <TabIcon name="hoy" color={color} /> }}
+      />
       <Tab.Screen
         name="Entrenamiento"
         component={EntrenamientoScreen}
         options={{
           tabBarLabel: 'Entrenar',
           tabBarIcon: ({ color }) => <TabIcon name="entrenamiento" color={color} />,
+        }}
+      />
+      <Tab.Screen
+        name="Recorrido"
+        component={RecorridoScreen}
+        options={{
+          tabBarLabel: 'Ruta',
+          tabBarIcon: ({ color }) => <TabIcon name="recorrido" color={color} />,
         }}
       />
       <Tab.Screen
@@ -69,6 +87,7 @@ export default function RootTabNavigator() {
         component={AnatomiaScreen}
         options={{
           title: 'Anatomía',
+          tabBarLabel: 'Cuerpo',
           tabBarIcon: ({ color }) => <TabIcon name="anatomia" color={color} />,
         }}
       />

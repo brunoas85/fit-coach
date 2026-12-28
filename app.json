@@ -20,6 +20,22 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Fit Coach usa tu ubicación para registrar tus recorridos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Fit Coach usa la cámara para estimar las calorías de tus comidas.",
+          "photosPermission": "Fit Coach usa tus fotos para estimar las calorías de tus comidas.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }
