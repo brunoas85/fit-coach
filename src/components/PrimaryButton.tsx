@@ -1,4 +1,6 @@
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+
+import Text from './AppText';
 
 type PrimaryButtonVariant = 'primary' | 'secondary' | 'outline';
 
@@ -46,12 +48,12 @@ export default function PrimaryButton({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      className={`${fullWidth ? 'w-full' : 'self-start'} items-center justify-center rounded-2xl px-6 py-4 active:opacity-80 ${
+      className={`${fullWidth ? 'w-full' : 'self-start'} items-center justify-center rounded-full px-6 py-4 active:opacity-80 ${
         disabled ? 'bg-surface-alt' : styles.container
       }`}
     >
       <Text
-        className={`text-base font-bold uppercase tracking-wide ${
+        className={`text-lg font-bold ${
           disabled ? 'text-text-muted' : styles.text
         }`}
       >

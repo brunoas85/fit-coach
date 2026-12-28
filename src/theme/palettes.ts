@@ -1,9 +1,8 @@
 /**
  * Fit Coach — paletas de colores por tema.
  *
- * Fuente única de verdad para los temas visuales de la app ("dark" energético
- * estilo Nike Training / Strava, y "light" derivado de la misma paleta). Se
- * consume desde:
+ * Fuente única de verdad para los temas visuales de la app: diseño "Sendero"
+ * (montaña, celeste y naranja), en versión oscura y clara. Se consume desde:
  *  - `src/theme/colorTokens.js` -> `tailwind.config.js` (para las clases
  *    utilitarias, ej. `bg-background`, resueltas en runtime vía CSS vars).
  *  - `src/theme/ThemeContext.tsx`, que expone los valores hex activos para el
@@ -33,58 +32,55 @@ export type ThemeName = 'dark' | 'light';
 
 export const PALETTES: Record<ThemeName, Record<ColorToken, string>> = {
   dark: {
-    // Fondos
-    background: '#0A0B0D', // fondo general de la app, casi negro
-    surface: '#16181C', // tarjetas, headers, contenedores
-    'surface-alt': '#1F2227', // inputs, steppers, estados secundarios
-    border: '#2A2E34', // separadores y bordes sutiles
+    // Fondos: verde petróleo, la montaña de noche
+    background: '#0D2B2E',
+    surface: '#143A3E', // tarjetas y tabs
+    'surface-alt': '#1D4A4F', // inputs, steppers, estados secundarios
+    border: '#2F5D62',
 
-    // Acento principal (color de acción)
-    primary: '#C6FF3D', // verde lima vibrante — CTAs, progreso, foco
-    'primary-dark': '#9FE023', // estado pressed / variante oscura del acento
+    // Acento principal: el naranja del recorrido (CTAs, progreso, foco)
+    primary: '#FF7A33',
+    'primary-dark': '#E8621C', // estado pressed
 
-    // Acento secundario (alertas, fin de descanso, énfasis puntual)
-    secondary: '#FF6B35', // naranja energético
+    // Acento secundario: celeste de altura (fin de descanso, avisos)
+    secondary: '#9AD5E0',
 
     // Texto
-    'text-primary': '#F5F6F7',
-    'text-secondary': '#9BA1A8',
-    'text-muted': '#6B7178',
+    'text-primary': '#F4FAFB',
+    'text-secondary': '#B4D0D5',
+    'text-muted': '#9BBBC0',
 
     // Estados
-    success: '#2DD4A7',
-    danger: '#FF5252',
+    success: '#7BD6A0',
+    danger: '#FF9C92',
 
-    // Texto/ícono garantizado legible sobre un fill de acento brillante.
-    'on-accent': '#0A0B0D',
+    // Texto/ícono sobre un fondo de acento.
+    'on-accent': '#0D2B2E',
   },
   light: {
-    // Fondos
-    background: '#F5F6F8',
-    surface: '#FFFFFF',
-    'surface-alt': '#ECEEF1',
-    border: '#DBDFE4',
+    // Fondos: celeste de día
+    background: '#DDEEF1',
+    surface: '#F7FCFC',
+    'surface-alt': '#CFE4E8',
+    border: '#A9C6CB',
 
-    // Acento principal — verde lima oscurecido para mantener contraste como
-    // texto/ícono sobre fondo claro (el `#C6FF3D` vívido falla en contraste).
-    primary: '#4F8A00',
-    'primary-dark': '#3F6E00',
+    // El mismo naranja, oscurecido para que se lea como texto sobre claro.
+    primary: '#A83C00',
+    'primary-dark': '#8A3100',
 
-    // Acento secundario
-    secondary: '#E85A2A',
+    secondary: '#1C6474',
 
     // Texto
-    'text-primary': '#14161A',
-    'text-secondary': '#4B5157',
-    'text-muted': '#7A828B',
+    'text-primary': '#0D2B2E',
+    'text-secondary': '#34565B',
+    'text-muted': '#46676C',
 
     // Estados
-    success: '#128A6B',
-    danger: '#D93A3A',
+    success: '#176B43',
+    danger: '#B3261E',
 
-    // Mismo valor que en dark: sigue siendo el extremo oscuro garantizado
-    // legible sobre un fill de acento brillante.
-    'on-accent': '#0A0B0D',
+    // Acá los acentos son oscuros, así que el texto encima va en blanco.
+    'on-accent': '#FFFFFF',
   },
 };
 

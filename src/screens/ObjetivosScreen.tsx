@@ -1,6 +1,7 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import Text from '../components/AppText';
 import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../lib/auth/AuthContext';
 import { GOAL_ORDER, GOAL_PROFILES } from '../lib/goals/goalProfiles';
@@ -19,10 +20,10 @@ export default function ObjetivosScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View className="mb-6">
-          <Text className="text-xs font-bold uppercase tracking-widest text-primary">
+          <Text className="text-sm font-semibold text-primary">
             Módulo de objetivos
           </Text>
-          <Text className="mt-1 text-3xl font-black text-text-primary">Elegí tu objetivo</Text>
+          <Text className="mt-1 text-4xl font-bold tracking-tight text-text-primary">Elegí tu objetivo</Text>
           <Text className="mt-1 text-sm text-text-secondary">
             Tu objetivo define el foco de las rutinas y los tiempos de descanso sugeridos.
           </Text>
@@ -56,7 +57,7 @@ export default function ObjetivosScreen() {
                     </Text>
                   </View>
                   <Text
-                    className={`text-lg font-extrabold ${
+                    className={`text-lg font-bold ${
                       isSelected ? 'text-primary' : 'text-text-primary'
                     }`}
                   >
@@ -66,7 +67,7 @@ export default function ObjetivosScreen() {
 
                 {isSelected && (
                   <View className="rounded-full bg-primary/10 px-2 py-0.5">
-                    <Text className="text-[10px] font-bold uppercase tracking-wide text-primary">
+                    <Text className="text-sm font-semibold text-primary">
                       Seleccionado
                     </Text>
                   </View>
@@ -77,7 +78,7 @@ export default function ObjetivosScreen() {
               <Text className="mb-3 text-xs text-text-muted">{profile.notes}</Text>
 
               <View className="flex-row items-center">
-                <Text className="text-[11px] uppercase tracking-wide text-text-muted">
+                <Text className="text-xs text-text-muted">
                   Descanso: {profile.restSecondsMin}-{profile.restSecondsMax}s
                 </Text>
               </View>

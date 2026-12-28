@@ -13,6 +13,8 @@ export type SetHistoryEntry = {
 
 export type SuggestNextLoadOptions = {
   incrementKg?: number;
+  /** Series previstas en el plan: si se hicieron menos, no se sube de peso. */
+  plannedSets?: number;
 };
 
 export type SuggestNextLoadResult = {
@@ -49,6 +51,18 @@ export function suggestNextLoad(
 
   const incrementKg = options?.incrementKg ?? DEFAULT_INCREMENT_KG;
   const lastWeightKg = history[history.length - 1].weightKg;
+
+  // Ejercicios sin carga (plancha, burpees): no tiene sentido sumar o bajar kilos.
+  if (history.every((set) => set.weightKg === 0)) {
+    return { weightKg: 0, rationale: 'Sin peso la última vez: progresá sumando repeticiones.' };
+  }
+
+  if (options?.plannedSets !== undefined && history.length < options.plannedSets) {
+    return {
+      weightKg: roundToNearestHalf(lastWeightKg),
+      rationale: 'La última vez no hiciste todas las series: mismo peso.',
+    };
+  }
 
   const allMet = history.every((set) => metTarget(set, targetReps));
   if (allMet) {

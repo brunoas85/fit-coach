@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import Text from '../components/AppText';
 import PrimaryButton from '../components/PrimaryButton';
+import PerfilSesion from '../components/PerfilSesion';
 import RestTimer from '../components/RestTimer';
+import type { SaveState } from '../components/SetRow';
 import SetRow from '../components/SetRow';
+import { useAuth } from '../lib/auth/AuthContext';
 import type { GoalType } from '../lib/database.types';
 import { GOAL_PROFILES, clampRestSecondsToGoal } from '../lib/goals/goalProfiles';
 import { useGoal } from '../lib/goals/GoalContext';
@@ -13,16 +17,24 @@ import type { ExerciseRef } from '../lib/training/exerciseRotation';
 import { getIsoWeekNumber, pickExerciseForSession } from '../lib/training/exerciseRotation';
 import { GOAL_EXERCISE_PLANS } from '../lib/training/mockTrainingData';
 import { suggestNextLoad } from '../lib/training/progressiveOverload';
+import type { NewSet, SessionRef, TrainingData } from '../lib/training/workoutStore';
+import { createId, finishSession, loadTrainingData, saveSet } from '../lib/training/workoutStore';
+import { useThemeColors } from '../theme/ThemeContext';
 
 type SetData = {
+  /** Es también el id de la fila en la tabla `sets`. */
   id: string;
-  previousWeightKg: number;
+  /** null si el ejercicio nunca se hizo. */
+  previousWeightKg: number | null;
   /** Peso sugerido por sobrecarga progresiva al armar la sesión de hoy (no cambia si se edita weightKg). */
   suggestedWeightKg: number;
   targetReps: number;
   weightKg: number;
   reps: number;
   completed: boolean;
+  saveState: SaveState;
+  /** Datos enviados al completar la serie; se reusan tal cual al reintentar. */
+  record?: NewSet;
 };
 
 type ExerciseSession = {
@@ -42,67 +54,149 @@ type ExerciseSession = {
   sets: SetData[];
 };
 
-function buildSet(id: string, previousWeightKg: number, targetReps: number, suggestedWeightKg: number): SetData {
+/** Peso anterior, sugerido y explicación para un ejercicio, según su última sesión real. */
+function planLoad(data: TrainingData, exerciseSlug: string, targetRepsPerSet: number[]) {
+  const history = data.historyBySlug.get(exerciseSlug) ?? [];
+  const suggestion = suggestNextLoad(history, targetRepsPerSet[0], {
+    plannedSets: targetRepsPerSet.length,
+  });
   return {
-    id,
-    previousWeightKg,
-    suggestedWeightKg,
-    targetReps,
-    weightKg: suggestedWeightKg,
-    reps: targetReps,
-    completed: false,
+    previousWeightKg: history.length > 0 ? history[history.length - 1].weightKg : null,
+    suggestedWeightKg: suggestion.weightKg,
+    rationale: suggestion.rationale,
   };
 }
 
-function buildTodaySession(goal: GoalType): ExerciseSession[] {
+function buildTodaySession(goal: GoalType, data: TrainingData): ExerciseSession[] {
   const weekKey = getIsoWeekNumber(new Date());
   const goalProfile = GOAL_PROFILES[goal];
 
   return GOAL_EXERCISE_PLANS[goal].map((config) => {
-    const { exercise } = pickExerciseForSession(config.slot, weekKey);
-    const suggestion = suggestNextLoad(config.history.sets, config.history.targetReps);
-    const previousWeightKg = config.history.sets[config.history.sets.length - 1].weightKg;
+    const options = [config.slot.primary, ...config.slot.equivalents];
+    // Series ya guardadas de este slot, si se está retomando la sesión de hoy.
+    const savedSets = (data.openSession?.sets ?? []).filter((saved) =>
+      options.some((option) => option.slug === saved.exerciseSlug),
+    );
+    const lastSavedSlug = savedSets[savedSets.length - 1]?.exerciseSlug;
+    const exercise =
+      options.find((option) => option.slug === lastSavedSlug) ??
+      pickExerciseForSession(config.slot, weekKey).exercise;
+    const { rationale, previousWeightKg, suggestedWeightKg } = planLoad(
+      data,
+      exercise.slug,
+      config.targetRepsPerSet,
+    );
 
     return {
       id: exercise.id,
       name: exercise.name,
       slug: config.slug,
       muscleGroup: config.muscleGroup,
-      restSeconds: clampRestSecondsToGoal(config.history.restSeconds, goalProfile),
-      rationale: suggestion.rationale,
-      options: [config.slot.primary, ...config.slot.equivalents],
+      restSeconds: clampRestSecondsToGoal(config.restSeconds, goalProfile),
+      rationale,
+      options,
       primaryId: config.slot.primary.id,
-      sets: config.targetRepsPerSet.map((targetReps, index) =>
-        buildSet(`${config.slug}-${index + 1}`, previousWeightKg, targetReps, suggestion.weightKg),
-      ),
+      sets: config.targetRepsPerSet.map((targetReps, index): SetData => {
+        const saved = savedSets.find((set) => set.setNumber === index + 1);
+        return {
+          id: createId(),
+          previousWeightKg,
+          suggestedWeightKg,
+          targetReps,
+          // Sin historial, se sigue con el último peso cargado en esta sesión.
+          weightKg:
+            saved?.weightKg ??
+            (previousWeightKg === null ? savedSets[savedSets.length - 1]?.weightKg : undefined) ??
+            suggestedWeightKg,
+          reps: saved?.reps ?? targetReps,
+          completed: saved !== undefined,
+          saveState: saved ? 'saved' : 'idle',
+        };
+      }),
     };
   });
 }
 
+function planSlugs(goal: GoalType): string[] {
+  return GOAL_EXERCISE_PLANS[goal].flatMap((config) =>
+    [config.slot.primary, ...config.slot.equivalents].map((option) => option.slug),
+  );
+}
+
+type LoadedTraining = { goal: GoalType; userId: string; data: TrainingData };
+
+/** Carga el historial y la sesión en curso; el entrenamiento en sí está en ActiveWorkout. */
 export default function EntrenamientoScreen() {
+  const colors = useThemeColors();
+  const { user } = useAuth();
+  const userId = user?.id;
+  const { goal, isLoading: isGoalLoading } = useGoal();
+  const [loaded, setLoaded] = useState<LoadedTraining | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (!userId || isGoalLoading) return;
+    let isCurrent = true;
+    setLoaded(null);
+    setErrorMessage(null);
+
+    loadTrainingData(userId, goal, planSlugs(goal))
+      .then((data) => {
+        if (isCurrent) setLoaded({ goal, userId, data });
+      })
+      .catch((error: { message?: string }) => {
+        if (isCurrent) setErrorMessage(error.message ?? 'Revisá tu conexión.');
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [userId, goal, isGoalLoading, reloadKey]);
+
+  const reload = useCallback(() => setReloadKey((prev) => prev + 1), []);
+
+  if (errorMessage) {
+    return (
+      <View className="flex-1 justify-center bg-background px-5">
+        <Text className="mb-2 text-lg font-bold text-text-primary">
+          No se pudo cargar tu entrenamiento
+        </Text>
+        <Text className="mb-6 text-sm text-text-secondary">{errorMessage}</Text>
+        <PrimaryButton label="Reintentar" onPress={reload} />
+      </View>
+    );
+  }
+
+  if (!loaded) {
+    return (
+      <View className="flex-1 items-center justify-center bg-background">
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  return <ActiveWorkout {...loaded} onRestart={reload} />;
+}
+
+function ActiveWorkout({ goal, userId, data, onRestart }: LoadedTraining & { onRestart: () => void }) {
   const insets = useSafeAreaInsets();
-  const { goal } = useGoal();
   const goalProfile = GOAL_PROFILES[goal];
-  // Cambiar de objetivo a mitad de sesión recalcula toda la sesión del día;
-  // no se preserva el progreso de series ya completadas (caso borde aceptado).
-  const [exercises, setExercises] = useState<ExerciseSession[]>(() => buildTodaySession(goal));
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [exercises, setExercises] = useState<ExerciseSession[]>(() => buildTodaySession(goal, data));
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    if (!data.openSession) return 0;
+    const pending = exercises.findIndex((exercise) => exercise.sets.some((set) => !set.completed));
+    return pending === -1 ? exercises.length - 1 : pending;
+  });
   const [restTriggerKey, setRestTriggerKey] = useState(0);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isDemoOpen, setIsDemoOpen] = useState(false);
-
-  const isFirstGoalRender = useRef(true);
-  useEffect(() => {
-    if (isFirstGoalRender.current) {
-      isFirstGoalRender.current = false;
-      return;
-    }
-    setExercises(buildTodaySession(goal));
-    setCurrentIndex(0);
-    setRestTriggerKey(0);
-    setIsPickerOpen(false);
-    setIsDemoOpen(false);
-  }, [goal]);
+  const [finishState, setFinishState] = useState<'idle' | 'saving' | 'error' | 'done'>('idle');
+  const sessionRef = useRef<SessionRef | null>(
+    data.openSession
+      ? { id: data.openSession.id, startedAt: data.openSession.startedAt, userId, goal }
+      : null,
+  );
 
   useEffect(() => {
     setIsPickerOpen(false);
@@ -124,26 +218,67 @@ export default function EntrenamientoScreen() {
     [currentExercise],
   );
   const allSetsCompleted = activeSetIndex === -1;
+  const setsProgress =
+    currentExercise.sets.filter((set) => set.completed).length / currentExercise.sets.length;
   const activeSet = allSetsCompleted ? undefined : currentExercise.sets[activeSetIndex];
 
+  const allSets = exercises.flatMap((exercise) => exercise.sets);
+  const completedCount = allSets.filter((set) => set.completed).length;
+  const failedSets = allSets.filter((set) => set.saveState === 'error');
+  const isSaving = allSets.some((set) => set.saveState === 'saving');
+
+  // Busca por id en toda la sesión: el guardado puede terminar cuando ya se pasó
+  // a otro ejercicio.
   const updateSet = (setId: string, changes: Partial<SetData>) => {
     setExercises((prev) =>
-      prev.map((exercise, index) =>
-        index !== currentIndex
-          ? exercise
-          : {
-              ...exercise,
-              sets: exercise.sets.map((set) => (set.id === setId ? { ...set, ...changes } : set)),
-            },
-      ),
+      prev.map((exercise) => ({
+        ...exercise,
+        sets: exercise.sets.map((set) => (set.id === setId ? { ...set, ...changes } : set)),
+      })),
     );
+  };
+
+  const persistSet = async (record: NewSet) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    updateSet(record.id, { saveState: 'saving' });
+    try {
+      await saveSet(session, record);
+      updateSet(record.id, { saveState: 'saved' });
+    } catch (error) {
+      console.warn('No se pudo guardar la serie.', error);
+      updateSet(record.id, { saveState: 'error' });
+    }
+  };
+
+  const handleRetryFailed = () => {
+    failedSets.forEach((set) => {
+      if (set.record) persistSet(set.record);
+    });
   };
 
   const handleSelectExercise = (option: ExerciseRef) => {
     setExercises((prev) =>
-      prev.map((exercise, index) =>
-        index !== currentIndex ? exercise : { ...exercise, id: option.id, name: option.name },
-      ),
+      prev.map((exercise, index) => {
+        if (index !== currentIndex || exercise.id === option.id) return exercise;
+        const targetRepsPerSet = exercise.sets.map((set) => set.targetReps);
+        const { rationale, previousWeightKg, suggestedWeightKg } = planLoad(
+          data,
+          option.slug,
+          targetRepsPerSet,
+        );
+        return {
+          ...exercise,
+          id: option.id,
+          name: option.name,
+          rationale,
+          sets: exercise.sets.map((set) =>
+            set.completed
+              ? set
+              : { ...set, previousWeightKg, suggestedWeightKg, weightKg: suggestedWeightKg },
+          ),
+        };
+      }),
     );
     setIsPickerOpen(false);
   };
@@ -160,7 +295,34 @@ export default function EntrenamientoScreen() {
 
   const handleCompleteActiveSet = () => {
     if (!activeSet) return;
-    updateSet(activeSet.id, { completed: true });
+    const now = new Date().toISOString();
+    sessionRef.current ??= { id: createId(), startedAt: now, userId, goal };
+    const record: NewSet = {
+      id: activeSet.id,
+      exerciseId: data.exerciseIds.get(currentExercise.id)!,
+      setNumber: activeSetIndex + 1,
+      reps: activeSet.reps,
+      weightKg: activeSet.weightKg,
+      restSeconds: currentExercise.restSeconds,
+      completedAt: now,
+    };
+    setExercises((prev) =>
+      prev.map((exercise, index) =>
+        index !== currentIndex
+          ? exercise
+          : {
+              ...exercise,
+              sets: exercise.sets.map((set) => {
+                if (set.id === activeSet.id) return { ...set, completed: true, record };
+                // La primera vez no hay sugerencia: las series que faltan toman este peso.
+                return set.completed || set.previousWeightKg !== null
+                  ? set
+                  : { ...set, weightKg: activeSet.weightKg };
+              }),
+            },
+      ),
+    );
+    persistSet(record);
     setRestTriggerKey((prev) => prev + 1);
   };
 
@@ -169,16 +331,44 @@ export default function EntrenamientoScreen() {
     setCurrentIndex((prev) => prev + 1);
   };
 
+  const handleFinish = async () => {
+    if (!sessionRef.current) return;
+    setFinishState('saving');
+    try {
+      await finishSession(sessionRef.current);
+      setFinishState('done');
+    } catch (error) {
+      console.warn('No se pudo terminar la sesión.', error);
+      setFinishState('error');
+    }
+  };
+
+  if (finishState === 'done') {
+    return (
+      <View className="flex-1 justify-center bg-background px-5">
+        <Text className="mb-2 text-4xl font-bold tracking-tight text-text-primary">¡Entrenamiento guardado!</Text>
+        <Text className="mb-6 text-sm text-text-secondary">
+          Hiciste {completedCount} de {allSets.length} series. Lo podés ver en Historial.
+        </Text>
+        <PrimaryButton label="Empezar otra sesión" onPress={onRestart} variant="outline" />
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1 bg-background">
       <ScrollView
         className="flex-1 px-5"
         contentContainerStyle={{ paddingTop: 20, paddingBottom: insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
+        // Con el teclado abierto: que "Completar serie" responda al primer toque y
+        // que el campo de peso no quede tapado (iOS).
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         {/* Banner de objetivo activo */}
         <View className="mb-4 rounded-2xl border border-border bg-surface px-4 py-3">
-          <Text className="text-xs font-bold uppercase tracking-widest text-primary">
+          <Text className="text-sm font-semibold text-primary">
             Objetivo: {goalProfile.displayName}
           </Text>
           <Text className="mt-0.5 text-xs text-text-secondary">{goalProfile.focus}</Text>
@@ -186,26 +376,26 @@ export default function EntrenamientoScreen() {
 
         {/* Header de sesión */}
         <View className="mb-6">
-          <Text className="text-xs font-bold uppercase tracking-widest text-primary">
+          <Text className="text-sm font-semibold text-primary">
             Ejercicio {currentIndex + 1} de {totalExercises}
           </Text>
 
-          <View className="mt-1 flex-row items-start justify-between">
-            <Text className="flex-1 text-3xl font-black text-text-primary">{currentExercise.name}</Text>
-            <View className="ml-2 mt-1 flex-row gap-2">
+          <View className="mt-1">
+            <Text className="text-4xl font-bold tracking-tight text-text-primary">{currentExercise.name}</Text>
+            <View className="mb-1 mt-3 flex-row gap-2">
               <Pressable
                 onPress={handleToggleDemo}
-                className="rounded-full border border-border bg-surface-alt px-3 py-1.5 active:opacity-70"
+                className="min-h-[44px] justify-center rounded-full border border-border bg-surface px-4 active:opacity-70"
               >
-                <Text className="text-[11px] font-bold uppercase tracking-wide text-text-secondary">
+                <Text className="text-sm font-semibold text-text-primary">
                   Ver demo
                 </Text>
               </Pressable>
               <Pressable
                 onPress={handleTogglePicker}
-                className="rounded-full border border-border bg-surface-alt px-3 py-1.5 active:opacity-70"
+                className="min-h-[44px] justify-center rounded-full border border-border bg-surface px-4 active:opacity-70"
               >
-                <Text className="text-[11px] font-bold uppercase tracking-wide text-text-secondary">
+                <Text className="text-sm font-semibold text-text-primary">
                   Cambiar ejercicio
                 </Text>
               </Pressable>
@@ -216,7 +406,7 @@ export default function EntrenamientoScreen() {
             <Text className="text-sm font-medium text-text-secondary">{currentExercise.muscleGroup}</Text>
             {isRotated && (
               <View className="rounded-full bg-surface-alt px-2 py-0.5">
-                <Text className="text-[10px] font-bold uppercase tracking-wide text-secondary">
+                <Text className="text-xs font-bold text-secondary">
                   Alternado esta semana
                 </Text>
               </View>
@@ -239,7 +429,7 @@ export default function EntrenamientoScreen() {
                   >
                     <Text
                       className={`text-sm font-semibold ${
-                        isSelected ? 'text-primary' : 'text-text-primary'
+                        isSelected ? 'text-text-primary' : 'text-text-secondary'
                       }`}
                     >
                       {option.name}
@@ -254,7 +444,7 @@ export default function EntrenamientoScreen() {
             <View className="mt-3 rounded-2xl border border-border bg-surface p-4">
               <Text className="text-sm text-text-secondary">{demo.summary}</Text>
 
-              <Text className="mb-2 mt-4 text-xs font-bold uppercase tracking-widest text-text-secondary">
+              <Text className="mb-2 mt-4 text-xs font-bold text-text-secondary">
                 Pasos
               </Text>
               {demo.steps.map((step, index) => (
@@ -266,7 +456,7 @@ export default function EntrenamientoScreen() {
                 </View>
               ))}
 
-              <Text className="mb-2 mt-4 text-xs font-bold uppercase tracking-widest text-text-secondary">
+              <Text className="mb-2 mt-4 text-xs font-bold text-text-secondary">
                 Errores comunes
               </Text>
               {demo.commonMistakes.map((mistake) => (
@@ -278,15 +468,8 @@ export default function EntrenamientoScreen() {
             </View>
           )}
 
-          <View className="mt-4 h-1.5 flex-row gap-1 overflow-hidden rounded-full">
-            {exercises.map((exercise, index) => (
-              <View
-                key={exercise.id}
-                className={`h-1.5 flex-1 rounded-full ${
-                  index <= currentIndex ? 'bg-primary' : 'bg-surface-alt'
-                }`}
-              />
-            ))}
+          <View className="mt-4">
+            <PerfilSesion total={totalExercises} currentIndex={currentIndex} progress={setsProgress} />
           </View>
         </View>
 
@@ -302,6 +485,7 @@ export default function EntrenamientoScreen() {
               weightKg={set.weightKg}
               reps={set.reps}
               completed={set.completed}
+              saveState={set.saveState}
               onChangeWeight={(value) => updateSet(set.id, { weightKg: value })}
               onChangeReps={(value) => updateSet(set.id, { reps: value })}
             />
@@ -316,18 +500,44 @@ export default function EntrenamientoScreen() {
           />
         </View>
 
+        {failedSets.length > 0 && (
+          <View className="mb-6 rounded-2xl border border-secondary bg-surface p-4">
+            <Text className="mb-3 text-sm text-text-primary">
+              {failedSets.length === 1
+                ? 'Hay 1 serie sin guardar.'
+                : `Hay ${failedSets.length} series sin guardar.`}{' '}
+              No cierres la app hasta reintentar.
+            </Text>
+            <PrimaryButton label="Reintentar guardado" onPress={handleRetryFailed} variant="outline" />
+          </View>
+        )}
+
         {/* Cronómetro de descanso */}
         <View className="mb-6">
           <RestTimer durationSeconds={currentExercise.restSeconds} triggerKey={restTriggerKey} />
         </View>
 
         {/* Siguiente ejercicio de la sesión */}
+        {!isLastExercise && (
+          <View className="mb-3">
+            <PrimaryButton label="Siguiente ejercicio" onPress={handleNextExercise} variant="outline" />
+          </View>
+        )}
+
+        {/* Se puede terminar antes, pero no con series pendientes de guardar. */}
         <PrimaryButton
-          label={isLastExercise ? 'Sesión completa' : 'Siguiente ejercicio'}
-          onPress={handleNextExercise}
+          label={finishState === 'saving' ? 'Guardando...' : 'Terminar entrenamiento'}
+          onPress={handleFinish}
           variant="outline"
-          disabled={isLastExercise}
+          disabled={
+            completedCount === 0 || isSaving || failedSets.length > 0 || finishState === 'saving'
+          }
         />
+        {finishState === 'error' && (
+          <Text className="mt-2 text-center text-xs text-secondary">
+            No se pudo terminar la sesión. Tus series están guardadas; probá de nuevo.
+          </Text>
+        )}
       </ScrollView>
     </View>
   );

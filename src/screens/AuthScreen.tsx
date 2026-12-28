@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import Text from '../components/AppText';
 import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../lib/auth/AuthContext';
 import { useThemeColors } from '../theme/ThemeContext';
@@ -78,8 +79,8 @@ export default function AuthScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="mb-8">
-          <Text className="text-xs font-bold uppercase tracking-widest text-primary">Fit Coach</Text>
-          <Text className="mt-1 text-3xl font-black text-text-primary">Tu asistente de entrenamiento</Text>
+          <Text className="text-sm font-semibold text-primary">Fit Coach</Text>
+          <Text className="mt-1 text-4xl font-bold tracking-tight text-text-primary">Tu asistente de entrenamiento</Text>
           <Text className="mt-1 text-sm text-text-secondary">
             Iniciá sesión o creá una cuenta para guardar tu progreso.
           </Text>
@@ -98,7 +99,7 @@ export default function AuthScreen() {
                 }`}
               >
                 <Text
-                  className={`text-center text-sm font-extrabold uppercase tracking-wide ${
+                  className={`text-center text-sm font-bold ${
                     isActive ? 'text-primary' : 'text-text-secondary'
                   }`}
                 >
@@ -110,7 +111,7 @@ export default function AuthScreen() {
         </View>
 
         <View className="mb-4">
-          <Text className="mb-1.5 text-xs font-bold uppercase tracking-widest text-text-secondary">
+          <Text className="mb-1.5 text-xs font-bold text-text-secondary">
             Email
           </Text>
           <TextInput
@@ -121,12 +122,12 @@ export default function AuthScreen() {
             keyboardType="email-address"
             placeholder="tu@email.com"
             placeholderTextColor={colors['text-muted']}
-            className="rounded-xl border border-border bg-surface-alt px-4 py-3.5 text-base text-text-primary"
+            className="rounded-xl border border-border bg-surface-alt px-4 py-3.5 font-normal text-base text-text-primary"
           />
         </View>
 
         <View className="mb-2">
-          <Text className="mb-1.5 text-xs font-bold uppercase tracking-widest text-text-secondary">
+          <Text className="mb-1.5 text-xs font-bold text-text-secondary">
             Contraseña
           </Text>
           <TextInput
@@ -137,7 +138,7 @@ export default function AuthScreen() {
             autoCorrect={false}
             placeholder="••••••••"
             placeholderTextColor={colors['text-muted']}
-            className="rounded-xl border border-border bg-surface-alt px-4 py-3.5 text-base text-text-primary"
+            className="rounded-xl border border-border bg-surface-alt px-4 py-3.5 font-normal text-base text-text-primary"
           />
         </View>
 

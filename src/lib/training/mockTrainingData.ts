@@ -1,27 +1,20 @@
 import type { GoalType } from '../database.types';
 import type { ExerciseRef, ExerciseSlot } from './exerciseRotation';
-import type { SetHistoryEntry } from './progressiveOverload';
 
 /**
- * Catálogo local + historial mock con la misma forma que `exercises` /
- * `exercise_equivalents` / `sets` del schema SQL (ver
- * supabase/migrations/20260707000001_init_schema.sql), un plan de 5 ejercicios
- * por cada perfil de objetivo (`GoalType`). Pensado para swapear por consultas
- * reales a Supabase sin tocar progressiveOverload.ts ni exerciseRotation.ts.
+ * Catálogo local: un plan de 5 ejercicios por cada perfil de objetivo
+ * (`GoalType`). El historial de series es real y sale de Supabase (ver
+ * workoutStore.ts). Si se agrega un ejercicio acá, hay que agregarlo también a
+ * la tabla `exercises` con una migración nueva (ver
+ * supabase/migrations/20261228000001_seed_exercises.sql).
  */
-
-export type LastSessionHistory = {
-  targetReps: number;
-  restSeconds: number;
-  sets: SetHistoryEntry[];
-};
 
 export type ExerciseSlotConfig = {
   slug: string;
   muscleGroup: string;
   slot: ExerciseSlot;
   targetRepsPerSet: number[];
-  history: LastSessionHistory;
+  restSeconds: number;
 };
 
 function ref(slug: string, name: string): ExerciseRef {
@@ -41,16 +34,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [8, 8, 8, 8],
-      history: {
-        targetReps: 8,
-        restSeconds: 120,
-        sets: [
-          { reps: 8, weightKg: 60, rpe: 7 },
-          { reps: 8, weightKg: 60, rpe: 7 },
-          { reps: 9, weightKg: 60, rpe: 8 },
-          { reps: 8, weightKg: 60, rpe: 7 },
-        ],
-      },
+      restSeconds: 120,
     },
     {
       slug: 'barbell-row',
@@ -60,15 +44,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('dumbbell-row', 'Remo con mancuerna')],
       },
       targetRepsPerSet: [10, 10, 10],
-      history: {
-        targetReps: 10,
-        restSeconds: 120,
-        sets: [
-          { reps: 10, weightKg: 50, rpe: 8 },
-          { reps: 9, weightKg: 50, rpe: 8 },
-          { reps: 8, weightKg: 50, rpe: 9 },
-        ],
-      },
+      restSeconds: 120,
     },
     {
       slug: 'squat',
@@ -78,16 +54,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('goblet-squat', 'Sentadilla goblet'), ref('leg-press', 'Prensa de piernas')],
       },
       targetRepsPerSet: [6, 6, 6, 6],
-      history: {
-        targetReps: 6,
-        restSeconds: 150,
-        sets: [
-          { reps: 4, weightKg: 80, rpe: 9 },
-          { reps: 4, weightKg: 80, rpe: 9 },
-          { reps: 3, weightKg: 80, rpe: 10 },
-          { reps: 4, weightKg: 80, rpe: 9 },
-        ],
-      },
+      restSeconds: 150,
     },
     {
       slug: 'shoulder-press',
@@ -97,15 +64,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('arnold-press', 'Press Arnold')],
       },
       targetRepsPerSet: [10, 10, 10],
-      history: {
-        targetReps: 10,
-        restSeconds: 90,
-        sets: [
-          { reps: 10, weightKg: 30, rpe: 7 },
-          { reps: 10, weightKg: 30, rpe: 7 },
-          { reps: 10, weightKg: 30, rpe: 8 },
-        ],
-      },
+      restSeconds: 90,
     },
     {
       slug: 'bicep-curl',
@@ -115,15 +74,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('dumbbell-curl', 'Curl con mancuernas'), ref('cable-curl', 'Curl en polea')],
       },
       targetRepsPerSet: [12, 12, 12],
-      history: {
-        targetReps: 12,
-        restSeconds: 90,
-        sets: [
-          { reps: 12, weightKg: 14, rpe: 8 },
-          { reps: 11, weightKg: 14, rpe: 8 },
-          { reps: 10, weightKg: 14, rpe: 9 },
-        ],
-      },
+      restSeconds: 90,
     },
   ],
 
@@ -136,15 +87,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('side-plank', 'Plancha lateral'), ref('ab-wheel-rollout', 'Rueda abdominal')],
       },
       targetRepsPerSet: [45, 45, 45],
-      history: {
-        targetReps: 45,
-        restSeconds: 45,
-        sets: [
-          { reps: 40, weightKg: 0, rpe: 9 },
-          { reps: 38, weightKg: 0, rpe: 9 },
-          { reps: 35, weightKg: 0, rpe: 10 },
-        ],
-      },
+      restSeconds: 45,
     },
     {
       slug: 'walking-lunge',
@@ -154,15 +97,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('jump-lunge', 'Zancada con salto'), ref('step-up', 'Step-up')],
       },
       targetRepsPerSet: [12, 12, 12],
-      history: {
-        targetReps: 12,
-        restSeconds: 75,
-        sets: [
-          { reps: 12, weightKg: 12, rpe: 7 },
-          { reps: 12, weightKg: 12, rpe: 7 },
-          { reps: 13, weightKg: 12, rpe: 7 },
-        ],
-      },
+      restSeconds: 75,
     },
     {
       slug: 'glute-bridge',
@@ -175,15 +110,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [15, 15, 15],
-      history: {
-        targetReps: 15,
-        restSeconds: 60,
-        sets: [
-          { reps: 15, weightKg: 15, rpe: 7 },
-          { reps: 14, weightKg: 15, rpe: 8 },
-          { reps: 13, weightKg: 15, rpe: 8 },
-        ],
-      },
+      restSeconds: 60,
     },
     {
       slug: 'bodyweight-squat',
@@ -196,15 +123,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [20, 20, 20],
-      history: {
-        targetReps: 20,
-        restSeconds: 60,
-        sets: [
-          { reps: 20, weightKg: 0, rpe: 6 },
-          { reps: 20, weightKg: 0, rpe: 6 },
-          { reps: 21, weightKg: 0, rpe: 7 },
-        ],
-      },
+      restSeconds: 60,
     },
     {
       slug: 'calf-raise',
@@ -217,15 +136,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [15, 15, 15],
-      history: {
-        targetReps: 15,
-        restSeconds: 45,
-        sets: [
-          { reps: 10, weightKg: 20, rpe: 9 },
-          { reps: 9, weightKg: 20, rpe: 9 },
-          { reps: 8, weightKg: 20, rpe: 10 },
-        ],
-      },
+      restSeconds: 45,
     },
   ],
 
@@ -238,16 +149,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('front-squat', 'Sentadilla frontal'), ref('leg-press', 'Prensa de piernas')],
       },
       targetRepsPerSet: [8, 8, 8, 8],
-      history: {
-        targetReps: 8,
-        restSeconds: 150,
-        sets: [
-          { reps: 8, weightKg: 90, rpe: 8 },
-          { reps: 8, weightKg: 90, rpe: 8 },
-          { reps: 7, weightKg: 90, rpe: 9 },
-          { reps: 8, weightKg: 90, rpe: 8 },
-        ],
-      },
+      restSeconds: 150,
     },
     {
       slug: 'bulgarian-split-squat',
@@ -260,15 +162,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [10, 10, 10],
-      history: {
-        targetReps: 10,
-        restSeconds: 90,
-        sets: [
-          { reps: 10, weightKg: 16, rpe: 7 },
-          { reps: 10, weightKg: 16, rpe: 7 },
-          { reps: 11, weightKg: 16, rpe: 7 },
-        ],
-      },
+      restSeconds: 90,
     },
     {
       slug: 'romanian-deadlift',
@@ -278,15 +172,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('hip-thrust', 'Hip thrust'), ref('good-morning', 'Buenos días')],
       },
       targetRepsPerSet: [8, 8, 8],
-      history: {
-        targetReps: 8,
-        restSeconds: 120,
-        sets: [
-          { reps: 6, weightKg: 70, rpe: 9 },
-          { reps: 5, weightKg: 70, rpe: 9 },
-          { reps: 5, weightKg: 70, rpe: 10 },
-        ],
-      },
+      restSeconds: 120,
     },
     {
       slug: 'leg-extension',
@@ -299,15 +185,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [12, 12, 12],
-      history: {
-        targetReps: 12,
-        restSeconds: 75,
-        sets: [
-          { reps: 12, weightKg: 45, rpe: 7 },
-          { reps: 11, weightKg: 45, rpe: 8 },
-          { reps: 10, weightKg: 45, rpe: 9 },
-        ],
-      },
+      restSeconds: 75,
     },
     {
       slug: 'lumbar-plank',
@@ -317,15 +195,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('superman', 'Superman'), ref('bird-dog', 'Pájaro-perro')],
       },
       targetRepsPerSet: [12, 12, 12],
-      history: {
-        targetReps: 12,
-        restSeconds: 45,
-        sets: [
-          { reps: 12, weightKg: 0, rpe: 6 },
-          { reps: 12, weightKg: 0, rpe: 6 },
-          { reps: 13, weightKg: 0, rpe: 7 },
-        ],
-      },
+      restSeconds: 45,
     },
   ],
 
@@ -341,15 +211,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [10, 10, 10],
-      history: {
-        targetReps: 10,
-        restSeconds: 90,
-        sets: [
-          { reps: 10, weightKg: 14, rpe: 8 },
-          { reps: 9, weightKg: 14, rpe: 9 },
-          { reps: 8, weightKg: 14, rpe: 9 },
-        ],
-      },
+      restSeconds: 90,
     },
     {
       slug: 'box-jump',
@@ -359,15 +221,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('depth-jump', 'Salto en profundidad'), ref('lateral-jump', 'Saltos laterales')],
       },
       targetRepsPerSet: [8, 8, 8],
-      history: {
-        targetReps: 8,
-        restSeconds: 120,
-        sets: [
-          { reps: 8, weightKg: 0, rpe: 7 },
-          { reps: 8, weightKg: 0, rpe: 7 },
-          { reps: 9, weightKg: 0, rpe: 8 },
-        ],
-      },
+      restSeconds: 120,
     },
     {
       slug: 'single-leg-deadlift',
@@ -380,15 +234,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [10, 10, 10],
-      history: {
-        targetReps: 10,
-        restSeconds: 90,
-        sets: [
-          { reps: 8, weightKg: 12, rpe: 9 },
-          { reps: 7, weightKg: 12, rpe: 9 },
-          { reps: 7, weightKg: 12, rpe: 10 },
-        ],
-      },
+      restSeconds: 90,
     },
     {
       slug: 'russian-twist',
@@ -401,15 +247,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [20, 20, 20],
-      history: {
-        targetReps: 20,
-        restSeconds: 60,
-        sets: [
-          { reps: 20, weightKg: 8, rpe: 7 },
-          { reps: 18, weightKg: 8, rpe: 8 },
-          { reps: 17, weightKg: 8, rpe: 9 },
-        ],
-      },
+      restSeconds: 60,
     },
     {
       slug: 'high-knee-skipping',
@@ -419,15 +257,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('agility-ladder', 'Escalera de agilidad'), ref('burpees', 'Burpees')],
       },
       targetRepsPerSet: [30, 30, 30],
-      history: {
-        targetReps: 30,
-        restSeconds: 90,
-        sets: [
-          { reps: 24, weightKg: 0, rpe: 9 },
-          { reps: 22, weightKg: 0, rpe: 9 },
-          { reps: 20, weightKg: 0, rpe: 10 },
-        ],
-      },
+      restSeconds: 90,
     },
   ],
 
@@ -440,16 +270,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('front-squat', 'Sentadilla frontal'), ref('leg-press', 'Prensa de piernas')],
       },
       targetRepsPerSet: [5, 5, 5, 5],
-      history: {
-        targetReps: 5,
-        restSeconds: 180,
-        sets: [
-          { reps: 5, weightKg: 100, rpe: 8 },
-          { reps: 5, weightKg: 100, rpe: 8 },
-          { reps: 5, weightKg: 100, rpe: 8 },
-          { reps: 5, weightKg: 100, rpe: 8 },
-        ],
-      },
+      restSeconds: 180,
     },
     {
       slug: 'bench-press',
@@ -462,15 +283,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [6, 6, 6],
-      history: {
-        targetReps: 6,
-        restSeconds: 150,
-        sets: [
-          { reps: 6, weightKg: 70, rpe: 8 },
-          { reps: 5, weightKg: 70, rpe: 9 },
-          { reps: 5, weightKg: 70, rpe: 9 },
-        ],
-      },
+      restSeconds: 150,
     },
     {
       slug: 'deadlift',
@@ -483,15 +296,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [5, 5, 5],
-      history: {
-        targetReps: 5,
-        restSeconds: 180,
-        sets: [
-          { reps: 3, weightKg: 120, rpe: 9 },
-          { reps: 3, weightKg: 120, rpe: 10 },
-          { reps: 2, weightKg: 120, rpe: 10 },
-        ],
-      },
+      restSeconds: 180,
     },
     {
       slug: 'barbell-row',
@@ -501,15 +306,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         equivalents: [ref('dumbbell-row', 'Remo con mancuerna'), ref('machine-row', 'Remo en máquina')],
       },
       targetRepsPerSet: [8, 8, 8],
-      history: {
-        targetReps: 8,
-        restSeconds: 120,
-        sets: [
-          { reps: 8, weightKg: 60, rpe: 7 },
-          { reps: 8, weightKg: 60, rpe: 7 },
-          { reps: 9, weightKg: 60, rpe: 7 },
-        ],
-      },
+      restSeconds: 120,
     },
     {
       slug: 'burpees',
@@ -522,15 +319,7 @@ export const GOAL_EXERCISE_PLANS: Record<GoalType, ExerciseSlotConfig[]> = {
         ],
       },
       targetRepsPerSet: [15, 15, 15],
-      history: {
-        targetReps: 15,
-        restSeconds: 60,
-        sets: [
-          { reps: 15, weightKg: 0, rpe: 8 },
-          { reps: 13, weightKg: 0, rpe: 9 },
-          { reps: 12, weightKg: 0, rpe: 9 },
-        ],
-      },
+      restSeconds: 60,
     },
   ],
 };

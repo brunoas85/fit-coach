@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
@@ -9,6 +9,7 @@ import {
   type BodyView,
   type MuscleGroupSlug,
 } from '../lib/anatomy/muscleGroups';
+import Text from '../components/AppText';
 import { useThemeColors } from '../theme/ThemeContext';
 
 const VIEW_OPTIONS: { key: BodyView; label: string }[] = [
@@ -50,10 +51,10 @@ export default function AnatomiaScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View className="mb-6">
-          <Text className="text-xs font-bold uppercase tracking-widest text-primary">
+          <Text className="text-sm font-semibold text-primary">
             Enciclopedia anatómica
           </Text>
-          <Text className="mt-1 text-3xl font-black text-text-primary">Mapa muscular</Text>
+          <Text className="mt-1 text-4xl font-bold tracking-tight text-text-primary">Mapa muscular</Text>
           <Text className="mt-1 text-sm text-text-secondary">
             Tocá un músculo en el cuerpo para ver qué ejercicios lo activan.
           </Text>
@@ -72,7 +73,7 @@ export default function AnatomiaScreen() {
                 }`}
               >
                 <Text
-                  className={`text-center text-sm font-extrabold uppercase tracking-wide ${
+                  className={`text-center text-sm font-bold ${
                     isActive ? 'text-primary' : 'text-text-secondary'
                   }`}
                 >
@@ -172,7 +173,7 @@ export default function AnatomiaScreen() {
 
         {selectedGroup && (
           <View>
-            <Text className="mb-3 text-xl font-extrabold text-text-primary">{selectedGroup.name}</Text>
+            <Text className="mb-3 text-xl font-bold text-text-primary">{selectedGroup.name}</Text>
 
             {exerciseFamilies.length === 0 && (
               <Text className="text-sm text-text-secondary">

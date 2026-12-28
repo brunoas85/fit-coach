@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 
+import Text from '../components/AppText';
 import PrimaryButton from '../components/PrimaryButton';
 import Stepper from '../components/Stepper';
 import { useGoal } from '../lib/goals/GoalContext';
@@ -100,13 +101,13 @@ export default function NutricionScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View className="mb-6">
-          <Text className="text-xs font-bold uppercase tracking-widest text-primary">Nutrición</Text>
-          <Text className="mt-1 text-3xl font-black text-text-primary">Plan alimentario</Text>
+          <Text className="text-sm font-semibold text-primary">Nutrición</Text>
+          <Text className="mt-1 text-4xl font-bold tracking-tight text-text-primary">Plan alimentario</Text>
         </View>
 
         {/* Banner de plan alimentario */}
         <View className="mb-6 rounded-2xl border border-border bg-surface px-4 py-4">
-          <Text className="text-xs font-bold uppercase tracking-widest text-primary">
+          <Text className="text-sm font-semibold text-primary">
             Objetivo: {GOAL_PROFILES[goal].displayName}
           </Text>
           <Text className="mt-0.5 text-sm text-text-secondary">{plan.focus}</Text>
@@ -129,7 +130,7 @@ export default function NutricionScreen() {
             Carbos {plan.carbsPercent}% · Proteína {plan.proteinPercent}% · Grasa {plan.fatPercent}%
           </Text>
 
-          <Text className="mt-3 text-[11px] uppercase tracking-wide text-text-muted">
+          <Text className="mt-3 text-xs text-text-muted">
             Alimentos sugeridos
           </Text>
           <View className="mt-1 flex-row flex-wrap gap-1.5">
@@ -143,7 +144,7 @@ export default function NutricionScreen() {
 
         {/* Guía de suplementación */}
         <View className="mb-6">
-          <Text className="mb-3 text-xl font-extrabold text-text-primary">Guía de suplementación</Text>
+          <Text className="mb-3 text-xl font-bold text-text-primary">Guía de suplementación</Text>
 
           {SUPPLEMENTS.map((supplement) => {
             const isRelevant = supplement.relevantGoals.includes(goal);
@@ -172,24 +173,24 @@ export default function NutricionScreen() {
 
         {/* Diario de comidas de hoy */}
         <View className="mb-4">
-          <Text className="mb-3 text-xl font-extrabold text-text-primary">Diario de comidas de hoy</Text>
+          <Text className="mb-3 text-xl font-bold text-text-primary">Diario de comidas de hoy</Text>
 
           <View className="mb-4 flex-row flex-wrap gap-2 rounded-2xl border border-border bg-surface px-4 py-3">
             <View className="min-w-[70px]">
-              <Text className="text-[11px] uppercase tracking-wide text-text-muted">Kcal</Text>
-              <Text className="text-lg font-extrabold text-text-primary">{totals.kcal}</Text>
+              <Text className="text-xs text-text-muted">Kcal</Text>
+              <Text className="text-lg font-bold text-text-primary">{totals.kcal}</Text>
             </View>
             <View className="min-w-[70px]">
-              <Text className="text-[11px] uppercase tracking-wide text-text-muted">Proteína</Text>
-              <Text className="text-lg font-extrabold text-text-primary">{totals.proteinG}g</Text>
+              <Text className="text-xs text-text-muted">Proteína</Text>
+              <Text className="text-lg font-bold text-text-primary">{totals.proteinG}g</Text>
             </View>
             <View className="min-w-[70px]">
-              <Text className="text-[11px] uppercase tracking-wide text-text-muted">Carbos</Text>
-              <Text className="text-lg font-extrabold text-text-primary">{totals.carbsG}g</Text>
+              <Text className="text-xs text-text-muted">Carbos</Text>
+              <Text className="text-lg font-bold text-text-primary">{totals.carbsG}g</Text>
             </View>
             <View className="min-w-[70px]">
-              <Text className="text-[11px] uppercase tracking-wide text-text-muted">Grasa</Text>
-              <Text className="text-lg font-extrabold text-text-primary">{totals.fatG}g</Text>
+              <Text className="text-xs text-text-muted">Grasa</Text>
+              <Text className="text-lg font-bold text-text-primary">{totals.fatG}g</Text>
             </View>
           </View>
 
@@ -197,14 +198,14 @@ export default function NutricionScreen() {
             onPress={() => setIsFormOpen((prev) => !prev)}
             className="mb-3 rounded-full border border-border bg-surface-alt px-4 py-2.5 active:opacity-70 self-start"
           >
-            <Text className="text-xs font-bold uppercase tracking-wide text-text-secondary">
+            <Text className="text-xs font-bold text-text-secondary">
               {isFormOpen ? 'Cancelar' : 'Agregar comida'}
             </Text>
           </Pressable>
 
           {isFormOpen && (
             <View className="mb-4 rounded-2xl border border-border bg-surface p-4">
-              <Text className="mb-2 text-[11px] uppercase tracking-wide text-text-muted">
+              <Text className="mb-2 text-xs text-text-muted">
                 Tipo de comida
               </Text>
               <View className="mb-3 flex-row flex-wrap gap-2">
@@ -220,7 +221,7 @@ export default function NutricionScreen() {
                       }`}
                     >
                       <Text
-                        className={`text-xs font-bold ${isSelected ? 'text-primary' : 'text-text-secondary'}`}
+                        className={`text-xs font-bold ${isSelected ? 'text-text-primary' : 'text-text-secondary'}`}
                       >
                         {option.label}
                       </Text>
@@ -229,7 +230,7 @@ export default function NutricionScreen() {
                 })}
               </View>
 
-              <Text className="mb-2 text-[11px] uppercase tracking-wide text-text-muted">Foto</Text>
+              <Text className="mb-2 text-xs text-text-muted">Foto</Text>
               {form.photoUri ? (
                 <View className="mb-3 flex-row items-center gap-3">
                   <Image source={{ uri: form.photoUri }} className="h-16 w-16 rounded-xl" />
@@ -250,7 +251,7 @@ export default function NutricionScreen() {
               )}
 
               <View className="mb-3">
-                <Text className="mb-1 text-[11px] uppercase tracking-wide text-text-muted">Kcal</Text>
+                <Text className="mb-1 text-xs text-text-muted">Kcal</Text>
                 <Stepper
                   value={form.kcal}
                   onChange={(value) => setForm((prev) => ({ ...prev, kcal: value }))}
@@ -261,7 +262,7 @@ export default function NutricionScreen() {
 
               <View className="mb-3 flex-row flex-wrap gap-3">
                 <View>
-                  <Text className="mb-1 text-[11px] uppercase tracking-wide text-text-muted">
+                  <Text className="mb-1 text-xs text-text-muted">
                     Proteína
                   </Text>
                   <Stepper
@@ -272,7 +273,7 @@ export default function NutricionScreen() {
                   />
                 </View>
                 <View>
-                  <Text className="mb-1 text-[11px] uppercase tracking-wide text-text-muted">Carbos</Text>
+                  <Text className="mb-1 text-xs text-text-muted">Carbos</Text>
                   <Stepper
                     value={form.carbsG}
                     onChange={(value) => setForm((prev) => ({ ...prev, carbsG: value }))}
@@ -281,7 +282,7 @@ export default function NutricionScreen() {
                   />
                 </View>
                 <View>
-                  <Text className="mb-1 text-[11px] uppercase tracking-wide text-text-muted">Grasa</Text>
+                  <Text className="mb-1 text-xs text-text-muted">Grasa</Text>
                   <Stepper
                     value={form.fatG}
                     onChange={(value) => setForm((prev) => ({ ...prev, fatG: value }))}

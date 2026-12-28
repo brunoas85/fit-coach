@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
@@ -7,13 +8,17 @@ import RootTabNavigator from './navigation/RootTabNavigator';
 import { useAuth } from './lib/auth/AuthContext';
 import { GoalProvider } from './lib/goals/GoalContext';
 import { NutritionDiaryProvider } from './lib/nutrition/NutritionDiaryContext';
+import { APP_FONTS } from './theme/fonts';
 import { useTheme } from './theme/ThemeContext';
 
 export default function AppContent() {
   const { session, isLoading } = useAuth();
   const { theme, colors } = useTheme();
 
-  if (isLoading) {
+  // Si la tipografía falla al cargar, la app abre igual con la del sistema.
+  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
+
+  if (isLoading || (!fontsLoaded && !fontError)) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator color={colors.primary} />

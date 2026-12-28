@@ -19,7 +19,16 @@ module.exports = {
     './src/**/*.{js,jsx,ts,tsx}',
   ],
   presets: [require('nativewind/preset')],
+  // Cada grosor de Familjen Grotesk es una fuente aparte: `font-bold` tiene que
+  // elegir la familia, no pedirle al sistema que engrose la letra.
+  corePlugins: { fontWeight: false },
   theme: {
+    fontFamily: {
+      normal: ['FamiljenGrotesk_400Regular'],
+      medium: ['FamiljenGrotesk_500Medium'],
+      semibold: ['FamiljenGrotesk_600SemiBold'],
+      bold: ['FamiljenGrotesk_700Bold'],
+    },
     extend: {
       colors,
     },

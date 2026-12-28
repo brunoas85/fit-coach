@@ -1,17 +1,29 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import Text from './AppText';
 import Stepper from './Stepper';
+
+export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+
+const SAVE_LABELS: Record<SaveState, string> = {
+  idle: '',
+  saving: ' · Guardando...',
+  saved: ' · Guardada',
+  error: ' · Sin guardar',
+};
 
 type SetRowProps = {
   setNumber: number;
-  /** Peso registrado la última vez que se hizo este ejercicio. */
-  previousWeightKg: number;
+  /** Peso registrado la última vez que se hizo este ejercicio (null si nunca se hizo). */
+  previousWeightKg: number | null;
   /** Peso sugerido por sobrecarga progresiva (levemente mayor al anterior). */
   suggestedWeightKg: number;
   targetReps: number;
   weightKg: number;
   reps: number;
   completed: boolean;
+  /** Estado del guardado en Supabase de una serie completada. */
+  saveState: SaveState;
   onChangeWeight: (value: number) => void;
   onChangeReps: (value: number) => void;
 };
@@ -29,6 +41,7 @@ export default function SetRow({
   weightKg,
   reps,
   completed,
+  saveState,
   onChangeWeight,
   onChangeReps,
 }: SetRowProps) {
@@ -51,19 +64,28 @@ export default function SetRow({
               {completed ? '✓' : setNumber}
             </Text>
           </View>
-          <Text className="text-sm font-semibold text-text-secondary">Serie {setNumber}</Text>
+          <Text className="text-sm font-semibold text-text-secondary">
+            Serie {setNumber}
+            {SAVE_LABELS[saveState]}
+          </Text>
         </View>
 
         <Text className="text-xs font-medium text-text-secondary">
-          Anterior: <Text className="text-text-primary">{previousWeightKg}kg</Text>
-          {'  →  '}
-          Hoy: <Text className="font-bold text-primary">{suggestedWeightKg}kg</Text>
+          {previousWeightKg === null ? (
+            'Primera vez'
+          ) : (
+            <>
+              Anterior: <Text className="text-text-primary">{previousWeightKg}kg</Text>
+              {'  →  '}
+              Hoy: <Text className="font-bold text-primary">{suggestedWeightKg}kg</Text>
+            </>
+          )}
         </Text>
       </View>
 
       <View className="flex-row items-center justify-between">
         <View>
-          <Text className="mb-1 text-[11px] uppercase tracking-wide text-text-muted">
+          <Text className="mb-1 text-xs text-text-muted">
             Objetivo: {targetReps} reps
           </Text>
           <View className="flex-row gap-2">
@@ -72,6 +94,8 @@ export default function SetRow({
               onChange={onChangeWeight}
               step={2.5}
               suffix="kg"
+              editable
+              accessibilityLabel={`Peso de la serie ${setNumber}`}
               disabled={completed}
             />
             <Stepper

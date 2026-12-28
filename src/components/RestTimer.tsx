@@ -1,6 +1,8 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, Vibration, View } from 'react-native';
+import { Pressable, Vibration, View } from 'react-native';
+
+import Text from './AppText';
 
 const REST_TIMER_KEEP_AWAKE_TAG = 'rest-timer';
 
@@ -87,12 +89,12 @@ export default function RestTimer({ durationSeconds, triggerKey, onComplete }: R
   return (
     <View className="rounded-2xl border border-border bg-surface p-5">
       <View className="mb-3 flex-row items-center justify-between">
-        <Text className="text-xs font-bold uppercase tracking-widest text-text-secondary">
+        <Text className="text-xs font-bold text-text-secondary">
           Descanso
         </Text>
         {hasStarted && (
           <Text
-            className={`text-xs font-bold uppercase tracking-widest ${
+            className={`text-xs font-bold ${
               finished ? 'text-secondary' : 'text-primary'
             }`}
           >
@@ -108,7 +110,7 @@ export default function RestTimer({ durationSeconds, triggerKey, onComplete }: R
       ) : (
         <>
           <Text
-            className={`mb-3 text-center text-6xl font-black ${
+            className={`mb-3 text-center text-7xl tracking-tighter font-bold ${
               finished ? 'text-secondary' : 'text-text-primary'
             }`}
           >

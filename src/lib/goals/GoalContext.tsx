@@ -15,11 +15,14 @@ const GoalContext = createContext<GoalContextValue | undefined>(undefined);
 
 export function GoalProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  // Supabase entrega un objeto `user` nuevo en cada refresco de token; dependemos
+  // solo del id para no recargar el objetivo en medio de un entrenamiento.
+  const userId = user?.id;
   const [goal, setGoalState] = useState<GoalType>(DEFAULT_GOAL);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setGoalState(DEFAULT_GOAL);
       setIsLoading(false);
       return;
@@ -33,7 +36,7 @@ export function GoalProvider({ children }: { children: React.ReactNode }) {
         const { data, error } = await supabase
           .from('profiles')
           .select('goal')
-          .eq('id', user.id)
+          .eq('id', userId)
           .single();
 
         if (isMounted && !error) {
@@ -49,7 +52,7 @@ export function GoalProvider({ children }: { children: React.ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, [user]);
+  }, [userId]);
 
   const setGoal = (nextGoal: GoalType) => {
     setGoalState(nextGoal);
