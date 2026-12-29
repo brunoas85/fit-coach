@@ -51,3 +51,29 @@ Este proyecto cuenta con dos subagentes dedicados en `.claude/agents/`:
 
 - `frontend`: encargado de la UI/UX, componentes React/React Native, cronómetro, mapas anatómicos interactivos y pantallas de nutrición.
 - `backend`: encargado de la base de datos, autenticación, lógica de sobrecarga progresiva, rotación de ejercicios, endpoints y la integración con la API de visión artificial.
+
+
+## Estado actual y pendientes (28/12/2026)
+
+### Hecho
+- Pestañas **Hoy** (datos personales y actividad del día) y **Ruta** (recorridos con GPS y mapa), y meta diaria de calorías en **Nutrición**. Commit `5688334`, subido a la rama `hoy-recorrido-calorias`.
+- La migración `20261228000002_checkin_routes_food_ai.sql` ya está aplicada en Supabase (proyecto `xausqnvpghucwbhtiotr`).
+- `vercel.json` agregado. `npx expo export --platform web` compila bien y TypeScript pasa sin errores.
+- **Análisis de fotos de comida: apagado por decisión del usuario**, porque la API se cobra por uso. La función `analizar-comida` no está publicada. Para activarlo: publicar la función, cargar el secreto `ANTHROPIC_API_KEY` en Supabase y poner `PHOTO_ANALYSIS_ENABLED` en `true` (`src/lib/nutrition/analyzeMeal.ts`). La función usa Opus 5.6; se recomendó pasarla a Haiku 5.5, que cuesta unas 40 veces menos.
+
+### Pendiente: subir a Vercel
+1. Crear y mergear el PR a `main`: https://github.com/brunoas85/fit-coach/pull/new/hoy-recorrido-calorias
+2. Importar `fit-coach` en https://vercel.com/new sin cambiar la configuración de compilación.
+3. Antes de tocar Deploy, cargar `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` con los valores de `.env`. Si se cambian después, hay que volver a publicar.
+4. Deploy, y copiar la dirección que da Vercel.
+5. Poner esa dirección en **Site URL**: https://supabase.com/dashboard/project/xausqnvpghucwbhtiotr/auth/url-configuration
+6. Pasarle la dirección a Claude para que revise que cargue bien.
+
+### Pendiente: probar (las pantallas nuevas no se probaron con la sesión iniciada)
+- **Hoy:** completar los datos, elegir una actividad, recargar y ver que siga elegida.
+- **Nutrición:** cargar una comida a mano y ver la comparación con la meta.
+- **Ruta:** grabar un recorrido caminando con el celular, con la pantalla prendida.
+
+### Otros
+- `sendero-paso-1.patch` está sin commitear a propósito; parece un resto del paso anterior. Preguntarle al usuario si se puede borrar.
+- Git no tiene nombre ni email configurados en esta máquina: el commit se hizo con la identidad de los commits anteriores, sin tocar la configuración.
