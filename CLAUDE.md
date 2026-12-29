@@ -62,16 +62,14 @@ Este proyecto cuenta con dos subagentes dedicados en `.claude/agents/`:
 - **Análisis de fotos de comida: apagado por decisión del usuario**, porque la API se cobra por uso. La función `analizar-comida` no está publicada. Para activarlo: publicar la función, cargar el secreto `ANTHROPIC_API_KEY` en Supabase y poner `PHOTO_ANALYSIS_ENABLED` en `true` (`src/lib/nutrition/analyzeMeal.ts`). La función usa Opus 5.6; se recomendó pasarla a Haiku 5.5, que cuesta unas 40 veces menos.
 
 ### Publicada en Vercel (29/12/2026)
-- Dirección: https://fit-coach-nine.vercel.app/. El código está en `main`.
+- Dirección: https://mi-fit-coach.vercel.app/ (`fit-coach-nine.vercel.app` redirige ahí). El código está en `main`.
 - Revisado con la sesión iniciada: Hoy conserva la actividad elegida, Nutrición muestra la meta y Ruta abre bien.
 - `vercel.json` manda todas las direcciones a `index.html`, para que las directas (como `/Nutricion`) no den 404.
-- El usuario quiere cambiar la dirección. `fit-coach.vercel.app` ya la usa otro proyecto: falta que elija otra.
+- La Site URL de Supabase ya apunta a la dirección nueva (verificado el 29/12/2026).
 
 ### Pendiente
-- **Site URL:** poner la dirección definitiva en https://supabase.com/dashboard/project/xausqnvpghucwbhtiotr/auth/url-configuration
 - **Nutrición:** cargar una comida a mano y ver la comparación con la meta.
 - **Ruta:** grabar un recorrido caminando con el celular, con la pantalla prendida.
 
 ### Otros
-- `sendero-paso-1.patch` está sin commitear a propósito; parece un resto del paso anterior. Preguntarle al usuario si se puede borrar.
 - Git no tiene nombre ni email configurados en esta máquina: el commit se hizo con la identidad de los commits anteriores, sin tocar la configuración.
