@@ -64,7 +64,7 @@ export default function RecorridoScreen() {
   const { activity: todayActivity } = useProfile();
   // Gym y CrossFit no tienen recorrido: si igual se graba uno, va como running.
   const nextActivity: ActivityType =
-    todayActivity && ACTIVITIES[todayActivity].destination === 'Recorrido' ? todayActivity : 'running';
+    todayActivity && ACTIVITIES[todayActivity].usesGps ? todayActivity : 'running';
 
   const [status, setStatus] = useState<Status>('idle');
   const [draft, setDraft] = useState<RouteDraft | null>(null);

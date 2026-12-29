@@ -10,6 +10,8 @@ export type MealEntry = {
   id: string;
   mealType: MealType;
   photoUri: string | null;
+  /** Qué se comió; falta en las comidas cargadas solo con números. */
+  description?: string;
   kcal: number;
   proteinG: number;
   carbsG: number;

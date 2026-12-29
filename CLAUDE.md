@@ -67,8 +67,14 @@ Este proyecto cuenta con dos subagentes dedicados en `.claude/agents/`:
 - `vercel.json` manda todas las direcciones a `index.html`, para que las directas (como `/Nutricion`) no den 404.
 - La Site URL de Supabase ya apunta a la dirección nueva (verificado el 29/12/2026).
 
+### Entrenar por actividad y buscador de alimentos (29/12/2026)
+- **Entrenar** sigue la actividad elegida en Hoy. Gym usa la rutina de series y pesos del objetivo; las demás usan sesiones por pasos (`src/lib/training/activityWorkouts.ts`), que se guardan en `workout_sessions` con `goal` vacío y el resumen en `notes`. No hizo falta migración.
+- **Nutrición** tiene un buscador de alimentos con porciones (`src/lib/nutrition/foods.ts`). Los valores son aproximados, no salen de una tabla oficial.
+- Probado con una cuenta simulada.
+
 ### Pendiente
-- **Nutrición:** cargar una comida a mano y ver la comparación con la meta.
+- **Entrenar:** terminar una sesión (ej. Running) con la cuenta real y ver que aparezca en Historial.
+- **Nutrición:** cargar una comida con el buscador y ver la comparación con la meta.
 - **Ruta:** grabar un recorrido caminando con el celular, con la pantalla prendida.
 
 ### Otros

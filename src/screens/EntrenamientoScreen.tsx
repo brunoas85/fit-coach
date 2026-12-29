@@ -1,3 +1,4 @@
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,11 +8,13 @@ import PrimaryButton from '../components/PrimaryButton';
 import PerfilSesion from '../components/PerfilSesion';
 import RestTimer from '../components/RestTimer';
 import type { SaveState } from '../components/SetRow';
+import SesionActividad from '../components/SesionActividad';
 import SetRow from '../components/SetRow';
 import { useAuth } from '../lib/auth/AuthContext';
 import type { GoalType } from '../lib/database.types';
 import { GOAL_PROFILES, clampRestSecondsToGoal } from '../lib/goals/goalProfiles';
 import { useGoal } from '../lib/goals/GoalContext';
+import { useProfile } from '../lib/profile/ProfileContext';
 import { getExerciseDemo } from '../lib/training/exerciseDemos';
 import type { ExerciseRef } from '../lib/training/exerciseRotation';
 import { getIsoWeekNumber, pickExerciseForSession } from '../lib/training/exerciseRotation';
@@ -19,6 +22,7 @@ import { GOAL_EXERCISE_PLANS } from '../lib/training/mockTrainingData';
 import { suggestNextLoad } from '../lib/training/progressiveOverload';
 import type { NewSet, SessionRef, TrainingData } from '../lib/training/workoutStore';
 import { createId, finishSession, loadTrainingData, saveSet } from '../lib/training/workoutStore';
+import type { RootTabParamList } from '../navigation/RootTabNavigator';
 import { useThemeColors } from '../theme/ThemeContext';
 
 type SetData = {
@@ -125,8 +129,57 @@ function planSlugs(goal: GoalType): string[] {
 
 type LoadedTraining = { goal: GoalType; userId: string; data: TrainingData };
 
+/** Muestra el entrenamiento que corresponde a la actividad elegida en Hoy. */
+export default function EntrenamientoScreen({
+  navigation,
+}: BottomTabScreenProps<RootTabParamList, 'Entrenamiento'>) {
+  const colors = useThemeColors();
+  const { profile, activity: todayActivity, hasError, reload } = useProfile();
+  // Al pasar la medianoche la actividad se vacía: se sigue con la última para no
+  // cortar un entrenamiento en curso.
+  const [activity, setActivity] = useState(todayActivity);
+  if (todayActivity !== null && todayActivity !== activity) setActivity(todayActivity);
+
+  if (activity === 'gym') return <GymWorkout />;
+  if (activity !== null) {
+    return (
+      <SesionActividad
+        key={activity}
+        activity={activity}
+        onOpenRoute={() => navigation.navigate('Recorrido')}
+      />
+    );
+  }
+
+  if (profile === null && !hasError) {
+    return (
+      <View className="flex-1 items-center justify-center bg-background">
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <View className="flex-1 justify-center bg-background px-5">
+      <Text className="mb-2 text-2xl font-bold text-text-primary">
+        {hasError ? 'No se pudo cargar tu actividad' : '¿Qué vas a hacer hoy?'}
+      </Text>
+      <Text className="mb-6 text-sm text-text-secondary">
+        {hasError
+          ? 'Revisá tu conexión y probá de nuevo.'
+          : 'Elegí una actividad y te mostramos un entrenamiento para eso.'}
+      </Text>
+      {hasError ? (
+        <PrimaryButton label="Reintentar" onPress={reload} />
+      ) : (
+        <PrimaryButton label="Elegir actividad" onPress={() => navigation.navigate('Hoy')} />
+      )}
+    </View>
+  );
+}
+
 /** Carga el historial y la sesión en curso; el entrenamiento en sí está en ActiveWorkout. */
-export default function EntrenamientoScreen() {
+function GymWorkout() {
   const colors = useThemeColors();
   const { user } = useAuth();
   const userId = user?.id;

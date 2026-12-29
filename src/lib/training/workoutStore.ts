@@ -189,6 +189,30 @@ export async function finishSession(session: SessionRef): Promise<void> {
   if (error) throw error;
 }
 
+export type ActivitySession = {
+  id: string;
+  userId: string;
+  startedAt: string;
+  endedAt: string;
+  /** Primera línea: actividad y sesión. Segunda: pasos hechos. */
+  notes: string;
+};
+
+/** Entrenamientos por pasos (correr, nadar...): no tienen series, se guardan al terminar. */
+export async function saveActivitySession(session: ActivitySession): Promise<void> {
+  const { error } = await supabase.from('workout_sessions').upsert(
+    {
+      id: session.id,
+      user_id: session.userId,
+      started_at: session.startedAt,
+      ended_at: session.endedAt,
+      notes: session.notes,
+    },
+    { onConflict: 'id', ignoreDuplicates: true }
+  );
+  if (error) throw error;
+}
+
 export type HistoryExercise = {
   exerciseId: string;
   name: string;
@@ -200,6 +224,8 @@ export type HistorySession = {
   goal: GoalType | null;
   startedAt: string;
   endedAt: string | null;
+  /** Solo en los entrenamientos por pasos (ver ActivitySession). */
+  notes: string | null;
   exercises: HistoryExercise[];
 };
 
@@ -212,7 +238,7 @@ export async function fetchHistory(
 ): Promise<HistoryPage> {
   const { data: rows, error } = await supabase
     .from('workout_sessions')
-    .select('id, goal, started_at, ended_at')
+    .select('id, goal, started_at, ended_at, notes')
     .eq('user_id', userId)
     .order('started_at', { ascending: false })
     .range(offset, offset + pageSize); // una fila extra para saber si hay más
@@ -253,6 +279,7 @@ export async function fetchHistory(
       goal: row.goal,
       startedAt: row.started_at,
       endedAt: row.ended_at,
+      notes: row.notes,
       exercises: Array.from(byExercise.values()),
     };
   });

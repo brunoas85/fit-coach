@@ -6,8 +6,8 @@ export type Activity = {
   met: number;
   /** Mensaje al elegirla. */
   cheer: string;
-  /** A qué pestaña lleva: registrar series o grabar el recorrido. */
-  destination: 'Entrenamiento' | 'Recorrido';
+  /** Se puede grabar el recorrido en la pestaña Ruta. */
+  usesGps: boolean;
 };
 
 export const ACTIVITIES: Record<ActivityType, Activity> = {
@@ -15,37 +15,37 @@ export const ACTIVITIES: Record<ActivityType, Activity> = {
     label: 'Ciclismo',
     met: 7.5,
     cheer: '¡A pedalear! Revisá las gomas y llevá agua.',
-    destination: 'Recorrido',
+    usesGps: true,
   },
   crossfit: {
     label: 'CrossFit',
     met: 8,
     cheer: '¡A darlo todo! Entrá en calor antes de cargar peso.',
-    destination: 'Entrenamiento',
+    usesGps: false,
   },
   gym: {
     label: 'Gym',
     met: 5,
     cheer: '¡Vamos por esas series! La constancia es lo que suma.',
-    destination: 'Entrenamiento',
+    usesGps: false,
   },
   natacion: {
     label: 'Natación',
     met: 6,
     cheer: '¡Al agua! El GPS solo sirve en aguas abiertas, con el teléfono fuera del agua.',
-    destination: 'Recorrido',
+    usesGps: true,
   },
   running: {
     label: 'Running',
     met: 9,
     cheer: '¡A correr! Arrancá suave los primeros minutos.',
-    destination: 'Recorrido',
+    usesGps: true,
   },
   trekking: {
     label: 'Trekking',
     met: 6,
     cheer: '¡A la montaña! Avisale a alguien por dónde vas a andar.',
-    destination: 'Recorrido',
+    usesGps: true,
   },
 };
 

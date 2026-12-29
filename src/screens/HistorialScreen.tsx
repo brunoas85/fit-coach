@@ -23,7 +23,8 @@ function formatDate(iso: string): string {
 function describeSession(session: HistorySession): string {
   const sets = session.exercises.flatMap((exercise) => exercise.sets);
   const volumeKg = Math.round(sets.reduce((total, set) => total + set.reps * set.weightKg, 0));
-  const parts = [`${sets.length} ${sets.length === 1 ? 'serie' : 'series'}`];
+  const steps = session.notes?.split('\n')[1];
+  const parts = [steps ?? `${sets.length} ${sets.length === 1 ? 'serie' : 'series'}`];
   if (volumeKg > 0) parts.push(`${volumeKg} kg en total`);
   if (session.endedAt) {
     const minutes = Math.round((Date.parse(session.endedAt) - Date.parse(session.startedAt)) / 60000);
@@ -96,7 +97,7 @@ export default function HistorialScreen() {
 
       {sessions?.length === 0 && !hasError && (
         <Text className="text-center text-sm text-text-secondary">
-          Todavía no hay entrenamientos. Completá una serie y va a aparecer acá.
+          Todavía no hay entrenamientos. Cuando hagas uno, va a aparecer acá.
         </Text>
       )}
 
@@ -107,6 +108,9 @@ export default function HistorialScreen() {
             <Text className="text-sm font-semibold text-primary">
               {GOAL_PROFILES[session.goal].displayName}
             </Text>
+          )}
+          {session.notes && (
+            <Text className="text-sm font-semibold text-primary">{session.notes.split('\n')[0]}</Text>
           )}
           <Text className="mb-2 mt-1 text-xs text-text-secondary">{describeSession(session)}</Text>
 

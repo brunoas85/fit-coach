@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 
 import Text from '../components/AppText';
+import BuscadorAlimentos from '../components/BuscadorAlimentos';
 import PrimaryButton from '../components/PrimaryButton';
 import VerdictCard from '../components/VerdictCard';
 import Stepper from '../components/Stepper';
@@ -11,6 +12,7 @@ import { useGoal } from '../lib/goals/GoalContext';
 import { GOAL_PROFILES } from '../lib/goals/goalProfiles';
 import { analyzeMeal, PHOTO_ANALYSIS_ENABLED, preparePhoto, type MealAnalysis } from '../lib/nutrition/analyzeMeal';
 import { dailyTarget, judgeDay, judgeMeal, mealTypeForHour } from '../lib/nutrition/calories';
+import { describePlate, plateMacros, type PlateItem } from '../lib/nutrition/foods';
 import { NUTRITION_PLANS } from '../lib/nutrition/nutritionPlans';
 import { SUPPLEMENTS } from '../lib/nutrition/supplements';
 import type { MealEntry, MealType } from '../lib/nutrition/NutritionDiaryContext';
@@ -72,6 +74,9 @@ export default function NutricionScreen() {
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [form, setForm] = useState<MealForm>(EMPTY_FORM);
+  const [items, setItems] = useState<PlateItem[]>([]);
+  // A mano se corrigen los números; si no, salen de los alimentos elegidos.
+  const [isManual, setIsManual] = useState(false);
 
   const colors = useThemeColors();
   const { profile, activity } = useProfile();
@@ -88,10 +93,28 @@ export default function NutricionScreen() {
   const resetForm = () => {
     analysisId.current += 1;
     setForm(EMPTY_FORM);
+    setItems([]);
+    setIsManual(false);
     setAnalysis(null);
     setPhotoError(null);
     setIsAnalyzing(false);
     setIsFormOpen(false);
+  };
+
+  const openForm = () => {
+    setForm({ ...EMPTY_FORM, mealType: mealTypeForHour(new Date().getHours()) });
+    setIsFormOpen(true);
+  };
+
+  const handleChangeItems = (nextItems: PlateItem[]) => {
+    setItems(nextItems);
+    setForm((prev) => ({ ...prev, ...plateMacros(nextItems) }));
+  };
+
+  const handleToggleManual = () => {
+    // Al volver a los alimentos, los números se recalculan.
+    if (isManual) handleChangeItems(items);
+    setIsManual(!isManual);
   };
 
   const handlePhoto = async (source: 'camera' | 'library') => {
@@ -120,6 +143,8 @@ export default function NutricionScreen() {
 
     const currentId = ++analysisId.current;
     setAnalysis(null);
+    setItems([]);
+    setIsManual(true);
     setForm({ ...EMPTY_FORM, mealType: mealTypeForHour(new Date().getHours()), photoUri: photo.uri });
     setIsFormOpen(true);
     setIsAnalyzing(true);
@@ -157,6 +182,7 @@ export default function NutricionScreen() {
     addEntry({
       mealType: form.mealType,
       photoUri: form.photoUri,
+      description: analysis?.nombre ?? (describePlate(items) || undefined),
       kcal: form.kcal,
       proteinG: form.proteinG,
       carbsG: form.carbsG,
@@ -240,11 +266,11 @@ export default function NutricionScreen() {
           </View>
 
           <Pressable
-            onPress={() => (isFormOpen ? resetForm() : setIsFormOpen(true))}
+            onPress={() => (isFormOpen ? resetForm() : openForm())}
             className="mb-3 rounded-full border border-border bg-surface-alt px-4 py-2.5 active:opacity-70 self-start"
           >
             <Text className="text-xs font-bold text-text-secondary">
-              {isFormOpen ? 'Cancelar' : PHOTO_ANALYSIS_ENABLED ? 'Cargar a mano' : 'Cargar comida'}
+              {isFormOpen ? 'Cancelar' : PHOTO_ANALYSIS_ENABLED ? 'Cargar sin foto' : 'Cargar comida'}
             </Text>
           </Pressable>
 
@@ -278,10 +304,6 @@ export default function NutricionScreen() {
                 </View>
               )}
 
-              {target !== null && form.kcal > 0 && !isAnalyzing && (
-                <VerdictCard verdict={judgeMeal(form.kcal, form.mealType, target)} />
-              )}
-
               <Text className="mb-2 text-xs text-text-muted">
                 Tipo de comida
               </Text>
@@ -307,47 +329,76 @@ export default function NutricionScreen() {
                 })}
               </View>
 
-              <View className="mb-3">
-                <Text className="mb-1 text-xs text-text-muted">Kcal</Text>
-                <Stepper
-                  value={form.kcal}
-                  onChange={(value) => setForm((prev) => ({ ...prev, kcal: value }))}
-                  step={50}
-                  suffix="kcal"
-                />
-              </View>
-
-              <View className="mb-3 flex-row flex-wrap gap-3">
-                <View>
-                  <Text className="mb-1 text-xs text-text-muted">
-                    Proteína
+              {!isManual && <BuscadorAlimentos items={items} onChange={handleChangeItems} />}
+              {!isManual && items.length > 0 && (
+                <View className="mb-3">
+                  <Text className="text-3xl font-bold text-primary">{form.kcal} kcal</Text>
+                  <Text className="mt-0.5 text-sm text-text-secondary">
+                    Proteína {form.proteinG}g · Carbos {form.carbsG}g · Grasa {form.fatG}g
                   </Text>
-                  <Stepper
-                    value={form.proteinG}
-                    onChange={(value) => setForm((prev) => ({ ...prev, proteinG: value }))}
-                    step={5}
-                    suffix="g"
-                  />
+                  <Text className="mt-1 text-xs text-text-muted">
+                    Son valores aproximados: cambian según la receta y el tamaño.
+                  </Text>
                 </View>
-                <View>
-                  <Text className="mb-1 text-xs text-text-muted">Carbos</Text>
-                  <Stepper
-                    value={form.carbsG}
-                    onChange={(value) => setForm((prev) => ({ ...prev, carbsG: value }))}
-                    step={5}
-                    suffix="g"
-                  />
-                </View>
-                <View>
-                  <Text className="mb-1 text-xs text-text-muted">Grasa</Text>
-                  <Stepper
-                    value={form.fatG}
-                    onChange={(value) => setForm((prev) => ({ ...prev, fatG: value }))}
-                    step={5}
-                    suffix="g"
-                  />
-                </View>
-              </View>
+              )}
+
+              {isManual && (
+                <>
+                  <View className="mb-3">
+                    <Text className="mb-1 text-xs text-text-muted">Kcal</Text>
+                    <Stepper
+                      value={form.kcal}
+                      onChange={(value) => setForm((prev) => ({ ...prev, kcal: value }))}
+                      step={50}
+                      suffix="kcal"
+                    />
+                  </View>
+
+                  <View className="mb-3 flex-row flex-wrap gap-3">
+                    <View>
+                      <Text className="mb-1 text-xs text-text-muted">
+                        Proteína
+                      </Text>
+                      <Stepper
+                        value={form.proteinG}
+                        onChange={(value) => setForm((prev) => ({ ...prev, proteinG: value }))}
+                        step={5}
+                        suffix="g"
+                      />
+                    </View>
+                    <View>
+                      <Text className="mb-1 text-xs text-text-muted">Carbos</Text>
+                      <Stepper
+                        value={form.carbsG}
+                        onChange={(value) => setForm((prev) => ({ ...prev, carbsG: value }))}
+                        step={5}
+                        suffix="g"
+                      />
+                    </View>
+                    <View>
+                      <Text className="mb-1 text-xs text-text-muted">Grasa</Text>
+                      <Stepper
+                        value={form.fatG}
+                        onChange={(value) => setForm((prev) => ({ ...prev, fatG: value }))}
+                        step={5}
+                        suffix="g"
+                      />
+                    </View>
+                  </View>
+                </>
+              )}
+
+              {target !== null && form.kcal > 0 && !isAnalyzing && (
+                <VerdictCard verdict={judgeMeal(form.kcal, form.mealType, target)} />
+              )}
+
+              {form.photoUri === null && (
+                <Pressable onPress={handleToggleManual} className="mb-3 self-start py-2 active:opacity-70">
+                  <Text className="text-sm font-semibold text-primary">
+                    {isManual ? 'Buscar por alimento' : 'Cargar los valores a mano'}
+                  </Text>
+                </Pressable>
+              )}
 
               <PrimaryButton
                 label="Guardar comida"
@@ -375,6 +426,9 @@ export default function NutricionScreen() {
                 <Text className="text-sm font-bold text-text-primary">
                   {MEAL_TYPE_LABELS[entry.mealType]}
                 </Text>
+                {entry.description && (
+                  <Text className="mt-0.5 text-sm text-text-primary">{entry.description}</Text>
+                )}
                 <Text className="mt-0.5 text-xs text-text-secondary">
                   {entry.kcal} kcal · P {entry.proteinG}g · C {entry.carbsG}g · G {entry.fatG}g
                 </Text>

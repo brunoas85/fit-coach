@@ -122,12 +122,16 @@ export default function HoyScreen({ navigation }: BottomTabScreenProps<RootTabPa
             {activity && savingActivity === null && !saveFailed && (
               <View className="mt-2 rounded-2xl border border-border bg-surface p-4">
                 <Text className="mb-4 text-base text-text-primary">{ACTIVITIES[activity].cheer}</Text>
-                <PrimaryButton
-                  label={
-                    ACTIVITIES[activity].destination === 'Recorrido' ? 'Registrar recorrido' : 'Ir a entrenar'
-                  }
-                  onPress={() => navigation.navigate(ACTIVITIES[activity].destination)}
-                />
+                <PrimaryButton label="Ver entrenamiento" onPress={() => navigation.navigate('Entrenamiento')} />
+                {ACTIVITIES[activity].usesGps && (
+                  <View className="mt-2">
+                    <PrimaryButton
+                      label="Registrar recorrido"
+                      onPress={() => navigation.navigate('Recorrido')}
+                      variant="outline"
+                    />
+                  </View>
+                )}
               </View>
             )}
 
